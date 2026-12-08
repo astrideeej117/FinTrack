@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>FinTrack | Dashboard</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <aside class="sidebar">
+
+        <h1 class="logo">FinTrack.</h1>
+
+        <nav>
+            <a href="#overview" class="active">Overview</a>
+            <a href="#transactions">Transactions</a>
+            <span>Budgets (Coming soon)</span>
+            <span>Savings (Coming soon)</span>
+            <span>Investments (Coming soon)</span>
+            <span>Settings (Coming soon)</span>
+        </nav>
+
+    </aside>
+
+    <main class="dashboard">
+
+        <header id="overview">
+            <h2>Financial Overview</h2>
+            <p>Understand where your money goes.</p>
+            <p>Demo data · CAD</p>
+        </header>
+
+        <section class="summary-grid">
+
+            <article class="card">
+                <h3>Total Income</h3>
+                <p id="income" class="positive">$4,900.00</p>
+            </article>
+
+            <article class="card">
+                <h3>Total Expenses</h3>
+                <p id="expenses" class="negative">$1,985.50</p>
+            </article>
+
+            <article class="card">
+                <h3>Net Cash Flow</h3>
+                <p id="balance">$2,914.50</p>
+            </article>
+
+            <article class="card">
+                <h3>Savings Rate</h3>
+                <p id="savings-rate">59.48%</p>
+            </article>
+
+        </section>
+
+        <section id="transactions"
+                 class="transactions-panel">
+
+            <h2>Recent Transactions</h2>
+
+            <div class="table-container">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="transaction-list">
+
+                        <tr>
+                            <td>Monthly Salary</td>
+                            <td>Salary</td>
+                            <td>2026-12-08</td>
+                            <td class="positive">+$4,500.00</td>
+                        </tr>
+
+                        <tr>
+                            <td>Apartment Rent</td>
+                            <td>Housing</td>
+                            <td>2026-12-08</td>
+                            <td class="negative">-$1,800.00</td>
+                        </tr>
+
+                        <tr>
+                            <td>Groceries</td>
+                            <td>Groceries</td>
+                            <td>2026-12-08</td>
+                            <td class="negative">-$85.50</td>
+                        </tr>
+
+                        <tr>
+                            <td>TTC Pass</td>
+                            <td>Transportation</td>
+                            <td>2026-12-08</td>
+                            <td class="negative">-$100.00</td>
+                        </tr>
+
+                        <tr>
+                            <td>Freelance Project</td>
+                            <td>Freelancing</td>
+                            <td>2026-12-08</td>
+                            <td class="positive">+$400.00</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+
+</body>
+
+</html>
