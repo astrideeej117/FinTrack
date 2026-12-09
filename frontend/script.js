@@ -1,56 +1,7 @@
 
 // Temporary transaction data
 
-const transactions = [
-    {
-        transaction_id: 1,
-        description: "Monthly Salary",
-        category: "Salary",
-        type: "income",
-        amount_cents: 450000,
-        transaction_date: "2026-12-08"
-    },
-    {
-        transaction_id: 2,
-        description: "Apartment Rent",
-        category: "Housing",
-        type: "expense",
-        amount_cents: 180000,
-        transaction_date: "2026-12-08"
-    },
-    {
-        transaction_id: 3,
-        description: "Groceries",
-        category: "Groceries",
-        type: "expense",
-        amount_cents: 8550,
-        transaction_date: "2026-12-08"
-    },
-    {
-        transaction_id: 4,
-        description: "TTC Pass",
-        category: "Transportation",
-        type: "expense",
-        amount_cents: 10000,
-        transaction_date: "2026-12-08"
-    },
-    {
-        transaction_id: 5,
-        description: "Freelance Project",
-        category: "Freelancing",
-        type: "income",
-        amount_cents: 40000,
-        transaction_date: "2026-12-08"
-    },
-    {
-        transaction_id: 6,
-        description: "Friend's Birthday Gift",
-        category: "Shopping",
-        type: "expense",
-        amount_cents: 20000,
-        transaction_date: "2025-12-18"
-    }
-];
+let transactions = [];
 
 let nextTransactionId = transactions.reduce(
     (maxId, transaction) =>
@@ -58,19 +9,67 @@ let nextTransactionId = transactions.reduce(
     0
 ) + 1;
 
-const categoryTypes = {
-    Salary: "income",
-    Freelancing: "income",
-    Housing: "expense",
-    Groceries: "expense",
-    Transportation: "expense",
-    Entertainment: "expense",
-    Utilities: "expense",
-    Shopping: "expense",
-    Other: "expense"
-};
+let categories = [];
 
 let editingTransactionId = null;
+
+let apiReady = false;
+
+let mutationInProgress = false;
+
+
+// =========================
+// API communication
+// =========================
+
+async function apiRequest(endpoint, method = "GET", data = null) {
+
+    const options = {
+        method: method,
+        headers: {
+            "Accept": "application/json"
+        }
+    };
+
+    if (data !== null) {
+
+        options.headers["Content-Type"] =
+            "application/json";
+
+        options.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(
+        "/api" + endpoint,
+        options
+    );
+
+    if (!response.ok) {
+
+        const error = await response.json()
+            .catch(() => ({}));
+
+        let detail = error.detail;
+
+        if (Array.isArray(detail)) {
+
+            detail = detail.map(
+                item => item.msg
+            ).join("; ");
+        }
+
+        throw new Error(
+            detail || `Request failed: ${response.status}`
+        );
+    }
+
+    if (response.status === 204) {
+        return null;
+    }
+
+    return await response.json();
+}
+
 
 // Convert integer cents into formatted Canadian dollars
 
@@ -261,118 +260,170 @@ function renderTransactions() {
 }
 
 
-// Handle creating and updating transactions
+// Create and update database transactions
 
 const transactionForm =
     document.getElementById("transaction-form");
 
-transactionForm.addEventListener("submit", function (event) {
+transactionForm.addEventListener(
+    "submit",
+    async function (event) {
 
-    event.preventDefault();
+        event.preventDefault();
 
-    const description =
-        document.getElementById("description").value.trim();
-
-    const category =
-        document.getElementById("category").value;
-
-    const amount =
-        document.getElementById("amount").value.trim();
-
-    const date =
-        document.getElementById("date").value;
-
-    const message =
-        document.getElementById("form-message");
-
-    // Input validation
-
-    const validAmount =
-        /^\d{1,7}(\.\d{1,2})?$/.test(amount);
-
-    const validCategory =
-        Object.hasOwn(categoryTypes, category);
-
-    if (!description || !validCategory || !date || !validAmount) {
-
-        message.textContent =
-            "Please enter valid transaction details.";
-
-        message.className = "negative";
-
-        return;
-    }
-
-    // Convert dollars into integer cents
-
-    const [dollars, decimals = ""] = amount.split(".");
-
-    const amountCents =
-        Number(dollars) * 100
-        + Number(decimals.padEnd(2, "0"));
-
-    if (amountCents <= 0) {
-
-        message.textContent =
-            "Amount must be greater than zero.";
-
-        message.className = "negative";
-
-        return;
-    }
-
-    // Determine whether we are adding or editing
-
-    let successMessage;
-
-    if (editingTransactionId === null) {
-
-        // CREATE
-
-        transactions.push({
-            transaction_id: nextTransactionId++,
-            description: description,
-            category: category,
-            type: categoryTypes[category],
-            amount_cents: amountCents,
-            transaction_date: date
-        });
-
-        successMessage = "Transaction added successfully.";
-
-    } else {
-
-        // UPDATE
-
-        const transaction = transactions.find(
-            item =>
-                item.transaction_id === editingTransactionId
-        );
-
-        if (!transaction) {
-            message.textContent = "Transaction not found.";
-            message.className = "negative";
+        if (!apiReady || mutationInProgress) {
             return;
         }
 
-        transaction.description = description;
-        transaction.category = category;
-        transaction.type = categoryTypes[category];
-        transaction.amount_cents = amountCents;
-        transaction.transaction_date = date;
+        const description =
+            document.getElementById("description")
+                .value.trim();
 
-        successMessage = "Transaction updated successfully.";
+        const categoryValue =
+            document.getElementById("category").value;
+
+        const amount =
+            document.getElementById("amount")
+                .value.trim();
+
+        const date =
+            document.getElementById("date").value;
+
+        const message =
+            document.getElementById("form-message");
+
+        // Validate input
+
+        const validAmount =
+            /^\d{1,7}(\.\d{1,2})?$/.test(amount);
+
+        const categoryId = Number(categoryValue);
+
+        const validCategory = categories.some(
+            category =>
+                category.category_id === categoryId
+        );
+
+        if (
+            !description ||
+            description.length > 150 ||
+            !validCategory ||
+            !date ||
+            !validAmount
+        ) {
+
+            message.textContent =
+                "Please enter valid transaction details.";
+
+            message.className = "negative";
+
+            return;
+        }
+
+        // Convert dollars into integer cents
+
+        const [dollars, decimals = ""] =
+            amount.split(".");
+
+        const amountCents =
+            Number(dollars) * 100
+            + Number(decimals.padEnd(2, "0"));
+
+        if (amountCents <= 0) {
+
+            message.textContent =
+                "Amount must be greater than zero.";
+
+            message.className = "negative";
+
+            return;
+        }
+
+        // Prepare the request body
+
+        const transactionData = {
+            category_id: categoryId,
+            description: description,
+            amount_cents: amountCents,
+            transaction_date: date
+        };
+
+        const isEditing =
+            editingTransactionId !== null;
+
+        const transactionId = editingTransactionId;
+
+        mutationInProgress = true;
+
+        setFormDisabled(true);
+
+        message.textContent = "Saving transaction...";
+
+        message.className = "";
+
+        try {
+
+            if (isEditing) {
+
+                // UPDATE
+
+                const updatedTransaction =
+                    await apiRequest(
+                        `/transactions/${transactionId}`,
+                        "PUT",
+                        transactionData
+                    );
+
+                transactions = transactions.map(
+                    transaction =>
+                        transaction.transaction_id === transactionId
+                            ? updatedTransaction
+                            : transaction
+                );
+
+            } else {
+
+                // CREATE
+
+                const newTransaction =
+                    await apiRequest(
+                        "/transactions",
+                        "POST",
+                        transactionData
+                    );
+
+                transactions.push(newTransaction);
+            }
+
+            resetTransactionForm();
+
+            updateDashboard();
+
+            renderTransactions();
+
+            message.textContent = isEditing
+                ? "Transaction updated successfully."
+                : "Transaction added successfully.";
+
+            message.className = "positive";
+
+        } catch (error) {
+
+            message.textContent = error.message;
+
+            message.className = "negative";
+
+            console.error(error);
+
+        } finally {
+
+            mutationInProgress = false;
+
+            setFormDisabled(false);
+        }
     }
+);
 
-    resetTransactionForm();
-
-    updateDashboard();
-    renderTransactions();
-
-    message.textContent = successMessage;
-    message.className = "positive";
-
-});
 
 
 // Retrieve transactions matching the selected filters
@@ -406,7 +457,7 @@ function getFilteredTransactions() {
 
         const matchesCategory =
             selectedCategory === "all"
-            || transaction.category === selectedCategory;
+            || String(transaction.category_id) === selectedCategory;
 
         return matchesSearch
             && matchesType
@@ -415,20 +466,23 @@ function getFilteredTransactions() {
 }
 
 
-// Delete an existing transaction
 
-function deleteTransaction(transactionId) {
+// Delete a transaction from the database
 
-    const index = transactions.findIndex(
-        transaction =>
-            transaction.transaction_id === transactionId
-    );
+async function deleteTransaction(transactionId) {
 
-    if (index === -1) {
+    if (!apiReady || mutationInProgress) {
         return;
     }
 
-    const transaction = transactions[index];
+    const transaction = transactions.find(
+        item =>
+            item.transaction_id === transactionId
+    );
+
+    if (!transaction) {
+        return;
+    }
 
     const confirmed = window.confirm(
         `Delete "${transaction.description}"?`
@@ -438,20 +492,62 @@ function deleteTransaction(transactionId) {
         return;
     }
 
-    transactions.splice(index, 1);
+    const status =
+        document.getElementById("api-status");
 
-    if (editingTransactionId === transactionId) {
-        resetTransactionForm();
+    mutationInProgress = true;
+
+    setFormDisabled(true);
+
+    try {
+
+        await apiRequest(
+            `/transactions/${transactionId}`,
+            "DELETE"
+        );
+
+        transactions = transactions.filter(
+            item =>
+                item.transaction_id !== transactionId
+        );
+
+        if (editingTransactionId === transactionId) {
+            resetTransactionForm();
+        }
+
+        updateDashboard();
+
+        renderTransactions();
+
+        status.textContent =
+            "Transaction deleted successfully.";
+
+        status.className = "positive";
+
+    } catch (error) {
+
+        status.textContent =
+            "Deletion failed: " + error.message;
+
+        status.className = "negative";
+
+        console.error(error);
+
+    } finally {
+
+        mutationInProgress = false;
+
+        setFormDisabled(false);
     }
-
-    updateDashboard();
-    renderTransactions();
 }
+
 
 // Load an existing transaction into the form
 
 function startEditing(transactionId) {
-
+    if (!apiReady || mutationInProgress) {
+    return;
+    }
     const transaction = transactions.find(
         item => item.transaction_id === transactionId
     );
@@ -466,7 +562,7 @@ function startEditing(transactionId) {
         transaction.description;
 
     document.getElementById("category").value =
-        transaction.category;
+        String(transaction.category_id);
 
     document.getElementById("amount").value =
         (transaction.amount_cents / 100).toFixed(2);
@@ -512,21 +608,6 @@ function resetTransactionForm() {
         "";
 }
 
-
-// Populate the category filter
-
-const categoryFilter =
-    document.getElementById("filter-category");
-
-for (const category of Object.keys(categoryTypes)) {
-
-    const option = document.createElement("option");
-
-    option.value = category;
-    option.textContent = category;
-
-    categoryFilter.appendChild(option);
-}
 
 // Clear all filters and reset the transaction list
 function clearFilters() {
@@ -746,6 +827,64 @@ function createChartBar(label, amount, maxAmount, className) {
 }
 
 
+// Populate categories using database records
+
+function populateCategories() {
+
+    const categorySelect =
+        document.getElementById("category");
+
+    const categoryFilter =
+        document.getElementById("filter-category");
+
+    categorySelect.replaceChildren(
+        new Option("Select category", "")
+    );
+
+    categoryFilter.replaceChildren(
+        new Option("All Categories", "all")
+    );
+
+    const incomeGroup =
+        document.createElement("optgroup");
+
+    incomeGroup.label = "Income";
+
+    const expenseGroup =
+        document.createElement("optgroup");
+
+    expenseGroup.label = "Expenses";
+
+    for (const category of categories) {
+
+        const option = new Option(
+            category.name,
+            String(category.category_id)
+        );
+
+        if (category.type === "income") {
+
+            incomeGroup.appendChild(option);
+
+        } else {
+
+            expenseGroup.appendChild(option);
+        }
+
+        categoryFilter.appendChild(
+            new Option(
+                category.name,
+                String(category.category_id)
+            )
+        );
+    }
+
+    categorySelect.append(
+        incomeGroup,
+        expenseGroup
+    );
+}
+
 // Render monthly cash flow
 
 function renderMonthlyChart() {
@@ -821,7 +960,74 @@ function renderCharts() {
     renderMonthlyChart();
 }
 
+
+// Enable or disable transaction form controls
+
+function setFormDisabled(disabled) {
+
+    const controls = document
+        .getElementById("transaction-form")
+        .querySelectorAll("input, select, button");
+
+    for (const control of controls) {
+        control.disabled = disabled;
+    }
+}
+
+
+// Load the application data
+
+async function initializeApp() {
+
+    const status =
+        document.getElementById("api-status");
+
+    status.textContent = "Loading financial records...";
+
+    setFormDisabled(true);
+
+    try {
+
+        const [categoryData, transactionData] =
+            await Promise.all([
+                apiRequest("/categories"),
+                apiRequest("/transactions")
+            ]);
+
+        categories = categoryData;
+
+        transactions = transactionData;
+
+        populateCategories();
+
+        updateDashboard();
+
+        renderTransactions();
+
+        apiReady = true;
+
+        status.textContent =
+            "Connected to database · CAD";
+
+        status.className = "positive";
+
+    } catch (error) {
+
+        status.textContent =
+            "Unable to initialize FinTrack. " + error.message;
+
+        status.className = "negative";
+
+        console.error(error);
+
+    } finally {
+
+        setFormDisabled(!apiReady);
+    }
+}
+
+
+
 // Initialize the application
 
-updateDashboard();
-renderTransactions();
+initializeApp();
