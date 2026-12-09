@@ -33,6 +33,14 @@ body {
     min-height: 100vh;
 }
 
+input,
+select,
+button,
+textarea {
+    font-family: inherit;
+    color: inherit;
+}
+
 /* =========================
    Sidebar
    ========================= */
@@ -139,9 +147,6 @@ body {
     color: var(--negative);
 }
 
-box-shadow.card:hover {
-    background-color: var(--background);
-}
 
 /* =========================
    Transactions table
@@ -239,5 +244,234 @@ tbody tr:hover {
 
     .card p {
         font-size: 26px;
+    }
+}
+
+
+/* =========================
+   Transaction form
+   ========================= */
+
+.transaction-form-panel {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 25px;
+    margin-top: 30px;
+    margin-bottom: 30px;
+}
+
+.transaction-form-panel h2 {
+    color: var(--primary);
+    font-size: 20px;
+    margin-bottom: 20px;
+}
+
+#transaction-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    background-color: var(--surface);
+    color: var(--text);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    outline: 2px solid var(--primary-light);
+    outline-offset: 2px;
+}
+
+.primary-button {
+    font-family: inherit;
+    background-color: var(--primary);
+    color: white;
+    padding: 14px 22px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    grid-column: 1 / -1;
+}
+
+.primary-button:hover {
+    background-color: var(--primary-light);
+}
+
+.form-group input::placeholder {
+    font-family: inherit;
+    font-size: 14px;
+    color: #94a3b8;
+}
+
+#form-message {
+    grid-column: 1 / -1;
+    font-size: 14px;
+}
+
+@media (max-width: 650px) {
+    #transaction-form {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* =========================
+   Transaction filters
+   ========================= */
+
+.transaction-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 15px;
+}
+
+.transaction-filters input,
+.transaction-filters select {
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+}
+
+.transaction-filters input {
+    flex: 1;
+    min-width: 180px;
+}
+
+#filter-results {
+    color: var(--muted);
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+/* =========================
+   Transaction actions
+   ========================= */
+
+.action-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.edit-button,
+.delete-button {
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    background-color: transparent;
+}
+
+.edit-button {
+    color: var(--primary);
+    border: 1px solid var(--border);
+}
+
+.edit-button:hover {
+    background-color: var(--background);
+}
+
+.delete-button {
+    color: var(--negative);
+    border: 1px solid var(--negative);
+}
+
+.delete-button:hover {
+    background-color: var(--negative);
+    color: white;
+}
+
+.secondary-button {
+    grid-column: 1 / -1;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    cursor: pointer;
+}
+#clear-filters {
+    grid-column: 1 / -1;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background-color: var(--primary-light);
+    color: var(--surface);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.clear-button {
+    transition: background-color 0.2s ease;
+}
+
+.clear-button:hover {
+    background-color: #245044;
+}
+
+.clear-button:active {
+    background-color: #153c30;
+    transform: scale(0.97);
+}
+
+
+.secondary-button:hover {
+    background-color: var(--background);
+}
+
+.transactions-panel {
+    margin-bottom: 30px;
+}
+
+/* Align monetary amounts */
+
+th:nth-child(4),
+td:nth-child(4) {
+    text-align: right;
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px;
+}
+
+@media (max-width: 650px) {
+    .transaction-filters {
+        flex-direction: column;
+    }
+
+    .transaction-filters input,
+    .transaction-filters select {
+        width: 100%;
     }
 }
