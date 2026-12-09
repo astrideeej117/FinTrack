@@ -1369,3 +1369,65 @@ html[data-theme="dark"] .goal-deadline,
 html[data-theme="dark"] .goal-monthly {
     color: #94a3b8;
 }
+
+/* Account & Security */
+
+.password-section {
+    margin: 25px 0;
+    padding: 25px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background, #f2f5f3);
+}
+
+.password-section h3 {
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.password-section > p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#change-password-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 25px;
+}
+
+#change-password-form .form-group:first-child {
+    grid-column: 1 / -1;
+}
+
+#change-password-form .form-group {
+    min-width: 0;
+}
+
+#change-password-form input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+#change-password-form button {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto;
+    padding: 13px 30px;
+}
+
+#change-password-message:not(:empty) {
+    margin-top: 15px;
+}
+
+@media (max-width: 750px) {
+    #change-password-form {
+        grid-template-columns: 1fr;
+    }
+
+    #change-password-form button {
+        width: 100%;
+    }
+}

@@ -1,0 +1,149 @@
+/* ============================================
+   APPLICATION THEMES
+   ============================================ */
+
+#theme-select {
+    font-family: inherit;
+    font-size: 14px;
+    padding: 10px 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface, #ffffff);
+    color: inherit;
+    cursor: pointer;
+}
+
+html[data-theme="dark"] {
+
+    color-scheme: dark;
+
+    --background: #111827;
+    --surface: #1e293b;
+    --border: #334155;
+    --primary: #f1f5f9;
+    --primary-light: #467c69;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --positive: #6ee7a0;
+    --negative: #f87171;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] .dashboard {
+    background-color: #111827;
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] .sidebar {
+    background-color: #0b1020;
+}
+
+html[data-theme="dark"] .sidebar a {
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] .sidebar a.active {
+    background-color: #326451;
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .wealth-panel,
+html[data-theme="dark"] .budget-card,
+html[data-theme="dark"] .goal-card,
+html[data-theme="dark"] .chart-card,
+html[data-theme="dark"] .chart-panel,
+html[data-theme="dark"] .transaction-panel,
+html[data-theme="dark"] .transactions-panel,
+html[data-theme="dark"] .form-panel {
+    background-color: #1e293b;
+    border-color: #334155;
+    box-shadow: none;
+}
+
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3,
+html[data-theme="dark"] label,
+html[data-theme="dark"] .card p,
+html[data-theme="dark"] .goal-balance {
+    color: #f1f5f9;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+    background-color: #111827;
+    border-color: #475569;
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] input::placeholder {
+    color: #64748b;
+}
+
+html[data-theme="dark"] .primary-button {
+    background-color: #326451;
+    color: #ffffff;
+}
+
+html[data-theme="dark"] .primary-button:hover {
+    background-color: #467c69;
+}
+
+html[data-theme="dark"] .edit-button {
+    background-color: #1e293b;
+    color: #e2e8f0;
+    border-color: #475569;
+}
+
+html[data-theme="dark"] .edit-button:hover {
+    background-color: #334155;
+}
+
+html[data-theme="dark"] .delete-button {
+    background-color: transparent;
+    color: #f87171;
+    border-color: #f87171;
+}
+
+html[data-theme="dark"] table,
+html[data-theme="dark"] td {
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] th {
+    color: #94a3b8;
+}
+
+html[data-theme="dark"] td,
+html[data-theme="dark"] th {
+    border-color: #334155;
+}
+
+html[data-theme="dark"] .category-item,
+html[data-theme="dark"] #housing-message,
+html[data-theme="dark"] .goal-progress {
+    background-color: #111827;
+    border-color: #334155;
+}
+
+html[data-theme="dark"] .positive {
+    color: #6ee7a0 !important;
+}
+
+html[data-theme="dark"] .negative {
+    color: #f87171 !important;
+}
+
+html[data-theme="dark"] button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+html[data-theme="dark"] .projection-note,
+html[data-theme="dark"] .goal-target,
+html[data-theme="dark"] .goal-deadline,
+html[data-theme="dark"] .goal-monthly {
+    color: #94a3b8;
+}
