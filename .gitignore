@@ -1,7 +1,7 @@
-# macOS
+# macOS files
 .DS_Store
 
-# Python
+# Python cache
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -10,12 +10,12 @@ __pycache__/
 venv/
 .venv/
 
-# Secrets
+# Environment variables and secrets
 .env
 .env.*
 !.env.example
 
-# Databases and temporary database files
+# Local databases
 *.db
 *.sqlite
 *.sqlite3
@@ -26,10 +26,10 @@ venv/
 # Financial data
 *.csv
 
-# JavaScript
+# JavaScript dependencies
 node_modules/
 dist/
 
-# IDE settings
+# Editor settings
 .vscode/
 .idea/
