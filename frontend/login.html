@@ -18,41 +18,29 @@ button { cursor: pointer; } button:disabled { opacity: .6; cursor: wait; }
 #login-message { color: #b74444; min-height: 1.5em; overflow-wrap: anywhere; }
 html[data-theme="dark"] body { background: #111827; color: #f1f5f9; } html[data-theme="dark"] .login-card { background: #1e293b; border-color: #334155; }
 html[data-theme="dark"] input { background: #111827; border-color: #475569; } html[data-theme="dark"] .muted { color: #94a3b8; } html[data-theme="dark"] #switch-mode { color: #6ee7a0; } html[data-theme="dark"] #login-message { color: #f87171; } html[data-theme="dark"] #submit-button { background: #326451; }
-
-.show-password {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: normal;
-    font-size: 14px;
+[hidden] { display: none !important; }
+.show-password { display: flex; gap: 8px; align-items: center; font-weight: normal; }
+.show-password input { width: auto; }
+.link-button { border: 0; background: transparent; color: #326451; text-decoration: underline; padding: 0; font: inherit; }
+html[data-theme="dark"] .link-button { color: #6ee7a0; }
+#password-match { font-size: 13px; margin: 8px 0; }
+.valid { color: #32824f; } .invalid { color: #b74444; }
+html[data-theme="dark"] .valid { color: #6ee7a0; }
+html[data-theme="dark"] .invalid { color: #f87171; }
+#login-message.success { color: #32824f; }
+html[data-theme="dark"] #login-message.success { color: #6ee7a0; }
+</style>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#171536">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<style>
+/* FinTrack mobile login */
+@media (max-width: 750px) {
+    body { padding: 16px; min-height: 100dvh; }
+    .login-card { padding: 24px; }
+    input { font-size: 16px; }
+    button { min-height: 44px; }
 }
-
-.show-password input {
-    width: auto;
-    cursor: pointer;
-}
-
-#password-match {
-    font-size: 13px;
-    margin: 8px 0;
-}
-
-.password-valid {
-    color: #32824f;
-}
-
-.password-invalid {
-    color: #b74444;
-}
-
-html[data-theme="dark"] .password-valid {
-    color: #6ee7a0;
-}
-
-html[data-theme="dark"] .password-invalid {
-    color: #f87171;
-}
-
 </style>
 </head>
 <body>
@@ -60,41 +48,19 @@ html[data-theme="dark"] .password-invalid {
 <h1>FinTrack.</h1><p class="muted">Take control of your financial future.</p>
 <h2 id="form-title">Welcome back</h2>
 <form id="account-form">
+<p id="mode-hint" class="muted"></p>
 <label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="254" required>
-<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" maxlength="128" required>
+<div id="token-group" hidden><label for="token">Email token</label><input id="token" type="text" maxlength="43" minlength="43" autocomplete="off" autocapitalize="off" spellcheck="false" disabled></div>
+<div id="password-group"><label for="password" id="password-label">Password</label><input id="password" type="password" autocomplete="current-password" maxlength="128" required></div>
+<div id="confirmation-group" hidden><label for="password-confirmation">Confirm password</label><input id="password-confirmation" type="password" autocomplete="new-password" maxlength="128" disabled><p id="password-match" aria-live="polite"></p></div>
 <p id="password-hint" class="muted" hidden>Use at least 15 characters.</p>
-
-<div id="confirmation-group" hidden>
-
-    <label for="password-confirmation">
-        Confirm Password
-    </label>
-
-    <input
-        id="password-confirmation"
-        type="password"
-        autocomplete="new-password"
-        maxlength="128"
-        placeholder="Re-enter your password"
-        disabled
-    >
-
-    <p id="password-match"></p>
-
-</div>
-
-<label class="show-password">
-
-    <input type="checkbox" id="show-password">
-
-    Show password
-
-</label>
-
+<label class="show-password" id="show-group"><input type="checkbox" id="show-password"> Show password</label>
 <button id="submit-button" type="submit">Log in</button>
 </form>
 <p id="login-message" role="status"></p>
 <p><span id="switch-label">New to FinTrack?</span> <button id="switch-mode" type="button">Create an account</button></p>
+<p><button class="link-button" id="forgot-link" type="button">Forgot password?</button></p>
+<p><button class="link-button" id="resend-link" type="button" hidden>Request a new verification token</button></p>
 </main>
 <script src="/login.js"></script>
 </body>

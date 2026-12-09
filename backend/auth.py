@@ -14,7 +14,8 @@ from contextvars import ContextVar
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+from backend.security_mail import send_token, check_mail_config, dev_mail_enabled
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
@@ -64,6 +65,19 @@ def initialize_auth():
         );
         CREATE INDEX IF NOT EXISTS sessions_expiry ON sessions(expires_at);
         ''')
+        columns = {row['name'] for row in con.execute('PRAGMA table_info(users)')}
+        if 'email_verified' not in columns:
+            con.execute('ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0')
+        con.execute('DELETE FROM sessions WHERE user_id IN (SELECT user_id FROM users WHERE email_verified = 0)')
+        con.execute('''CREATE TABLE IF NOT EXISTS account_tokens (
+            user_id TEXT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+            purpose TEXT NOT NULL CHECK(purpose IN ('verify', 'reset')),
+            token_hash TEXT NOT NULL,
+            expires_at INTEGER NOT NULL,
+            issued_at INTEGER NOT NULL,
+            PRIMARY KEY(user_id, purpose)
+        )''')
+    ACCOUNTS.chmod(0o600)
 
 
 def user_path(user_id):
@@ -129,50 +143,105 @@ class Credentials(BaseModel):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=128)
 
-class Credentials(BaseModel):
-    email: str = Field(min_length=3, max_length=254)
-    password: str = Field(min_length=1, max_length=128)
-
 
 class RegistrationInput(Credentials):
-    password_confirmation: str = Field(
-        min_length=1,
-        max_length=128
-    )
+    password_confirmation: str = Field(min_length=1, max_length=128)
+
+
+class EmailInput(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class VerifyInput(Credentials):
+    token: str = Field(min_length=43, max_length=43)
+
+
+class NewPassword(BaseModel):
+    password: str = Field(min_length=1, max_length=128)
+    password_confirmation: str = Field(min_length=1, max_length=128)
+
+
+class ResetInput(NewPassword):
+    email: str = Field(min_length=3, max_length=254)
+    token: str = Field(min_length=43, max_length=43)
+
+
+class ChangeInput(NewPassword):
+    current_password: str = Field(min_length=1, max_length=128)
+
 
 def normalize_email(email):
-    email = email.strip().lower()
     try:
-        result = validate_email(
-            email,
-            check_deliverability=True,
-            timeout=5
-        )
-
-    except EmailNotValidError as error:
-        raise HTTPException(
-            status_code=400,
-            detail=str(error)
-        )
-
-    if not getattr(result, "mx", None):
-        raise HTTPException(
-            status_code=503,
-            detail="Unable to verify the email domain. Try again."
-        )
-    return email
+        result = validate_email(email.strip(), check_deliverability=False,
+                                allow_smtputf8=False, test_environment=dev_mail_enabled())
+    except EmailNotValidError:
+        raise HTTPException(status_code=400, detail='Enter a valid email address')
+    return result.normalized.lower()
 
 
-def start_session(user_id, request, response):
+def validate_new_password(data):
+    if data.password != data.password_confirmation:
+        raise HTTPException(status_code=400, detail='Passwords do not match')
+    if len(data.password) < 15:
+        raise HTTPException(status_code=400, detail='Use at least 15 characters for your password')
+
+
+def find_user(email):
+    with account_db() as con:
+        return con.execute('SELECT * FROM users WHERE email = ?', (email.strip().lower(),)).fetchone()
+
+
+def authenticate(data):
+    row = find_user(data.email)
+    salt = row['salt'] if row else '00' * 16
+    digest = hash_password(data.password, salt)
+    if not row or not hmac.compare_digest(digest, row['password_hash']):
+        raise HTTPException(status_code=401, detail='Invalid email or password')
+    return row
+
+
+def unchanged_user(con, row):
+    fresh = con.execute('SELECT * FROM users WHERE user_id = ?', (row['user_id'],)).fetchone()
+    if not fresh or fresh['password_hash'] != row['password_hash']:
+        raise HTTPException(status_code=401, detail='Please log in again')
+    return fresh
+
+
+def issue_token(con, user_id, email, purpose, tasks):
+    now = int(time.time())
+    previous = con.execute('SELECT issued_at FROM account_tokens WHERE user_id = ? AND purpose = ?',
+                           (user_id, purpose)).fetchone()
+    if previous and previous['issued_at'] > now - 60:
+        return  # Do not replace a recently issued token.
+    token = secrets.token_urlsafe(32)
+    duration = 30 * 60 if purpose == 'verify' else 15 * 60
+    con.execute('''INSERT INTO account_tokens VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(user_id, purpose) DO UPDATE SET token_hash=excluded.token_hash,
+        expires_at=excluded.expires_at, issued_at=excluded.issued_at''',
+        (user_id, purpose, token_hash(token), now + duration, now))
+    tasks.add_task(send_token, email, purpose, token, duration // 60)
+
+
+def consume_token(con, user_id, purpose, token):
+    result = con.execute('''DELETE FROM account_tokens WHERE user_id=? AND purpose=?
+        AND token_hash=? AND expires_at>?''',
+        (user_id, purpose, token_hash(token), int(time.time())))
+    if result.rowcount != 1:
+        raise HTTPException(status_code=400, detail='Invalid or expired token')
+
+
+def clear_session_cookie(response):
+    response.delete_cookie(COOKIE, path='/', httponly=True, samesite='strict')
+
+
+def start_session(con, user_id, request, response):
     token = secrets.token_urlsafe(32)
     now = int(time.time())
-    with account_db() as con:
-        con.execute('DELETE FROM sessions WHERE expires_at <= ?', (now,))
-        old = request.cookies.get(COOKIE)
-        if old:
-            con.execute('DELETE FROM sessions WHERE token_hash = ?', (token_hash(old),))
-        con.execute('INSERT INTO sessions VALUES (?, ?, ?)', (token_hash(token), user_id, now + TTL))
-    # HTTP loopback only. Production requires HTTPS and Secure=True.
+    con.execute('DELETE FROM sessions WHERE expires_at <= ?', (now,))
+    old = request.cookies.get(COOKIE)
+    if old:
+        con.execute('DELETE FROM sessions WHERE token_hash = ?', (token_hash(old),))
+    con.execute('INSERT INTO sessions VALUES (?, ?, ?)', (token_hash(token), user_id, now + TTL))
     response.set_cookie(COOKIE, token, max_age=TTL, httponly=True,
                         samesite='strict', secure=False, path='/')
 
@@ -183,65 +252,115 @@ def lookup_user(token):
     with account_db() as con:
         row = con.execute('''SELECT u.user_id, u.email FROM users u
             JOIN sessions s ON s.user_id = u.user_id
-            WHERE s.token_hash = ? AND s.expires_at > ?''',
+            WHERE s.token_hash = ? AND s.expires_at > ? AND u.email_verified = 1''',
             (token_hash(token), int(time.time()))).fetchone()
         return dict(row) if row else None
 
 
 @router.post('/register', status_code=201)
-def register(
-    data: RegistrationInput,
-    request: Request,
-    response: Response
-):
-
+def register(data: RegistrationInput, request: Request, tasks: BackgroundTasks):
     rate_limit(request)
-
-    if data.password != data.password_confirmation:
-
-        raise HTTPException(
-            status_code=400,
-            detail="Passwords do not match"
-        )
-
-    if len(data.password) < 15:
-
-        raise HTTPException(
-            status_code=400,
-            detail="Use at least 15 characters for your password"
-        )
-
+    validate_new_password(data)
     email = normalize_email(data.email)
     salt = secrets.token_hex(16)
     digest = hash_password(data.password, salt)
     user_id = uuid4().hex
     try:
         with account_db() as con:
-            con.execute('INSERT INTO users VALUES (?, ?, ?, ?)', (user_id, email, salt, digest))
-            create_financial_db(user_id)
-    except sqlite3.IntegrityError:
-        user_path(user_id).unlink(missing_ok=True)
-        raise HTTPException(status_code=409, detail='Unable to register with this email')
+            con.execute('BEGIN IMMEDIATE')
+            if not con.execute('SELECT 1 FROM users WHERE email = ?', (email,)).fetchone():
+                con.execute('INSERT INTO users (user_id,email,salt,password_hash,email_verified) VALUES (?,?,?,?,0)',
+                            (user_id, email, salt, digest))
+                create_financial_db(user_id)
+                issue_token(con, user_id, email, 'verify', tasks)
     except Exception:
         user_path(user_id).unlink(missing_ok=True)
         raise
-    start_session(user_id, request, response)
-    return {'email': email}
+    # Same response for duplicate email; no automatic session.
+    return {'verification_required': True}
 
 
 @router.post('/login')
-def login(data: Credentials, request: Request, response: Response):
+def login(data: Credentials, request: Request, response: Response, tasks: BackgroundTasks):
     rate_limit(request)
-    email = data.email.strip().lower()
+    row = authenticate(data)
     with account_db() as con:
-        row = con.execute('SELECT * FROM users WHERE email = ?', (email,)).fetchone()
-    # Perform password hashing even for nonexistent users.
-    salt = row['salt'] if row else '00' * 16
-    digest = hash_password(data.password, salt)
-    if not row or not hmac.compare_digest(digest, row['password_hash']):
-        raise HTTPException(status_code=401, detail='Invalid email or password')
-    start_session(row['user_id'], request, response)
-    return {'email': email}
+        con.execute('BEGIN IMMEDIATE')
+        fresh = unchanged_user(con, row)
+        if not fresh['email_verified']:
+            issue_token(con, fresh['user_id'], fresh['email'], 'verify', tasks)
+            return {'verification_required': True}
+        start_session(con, fresh['user_id'], request, response)
+    return {'email': row['email']}
+
+
+@router.post('/verify')
+def verify(data: VerifyInput, request: Request):
+    rate_limit(request)
+    row = authenticate(data)
+    with account_db() as con:
+        con.execute('BEGIN IMMEDIATE')
+        fresh = unchanged_user(con, row)
+        consume_token(con, fresh['user_id'], 'verify', data.token)
+        con.execute('UPDATE users SET email_verified=1 WHERE user_id=?', (fresh['user_id'],))
+    return {'message': 'Email verified. Please log in.'}
+
+
+@router.post('/forgot-password')
+def forgot_password(data: EmailInput, request: Request, tasks: BackgroundTasks):
+    rate_limit(request)
+    # Do not disclose whether an address is registered. Mail is delivered after response.
+    with account_db() as con:
+        con.execute('BEGIN IMMEDIATE')
+        row = con.execute('SELECT * FROM users WHERE email=?', (data.email.strip().lower(),)).fetchone()
+        if row:
+            issue_token(con, row['user_id'], row['email'], 'reset', tasks)
+    return {'message': 'If an account exists, a recovery token has been requested.'}
+
+
+def replace_password(con, user_id, password):
+    salt = secrets.token_hex(16)
+    digest = hash_password(password, salt)
+    con.execute('UPDATE users SET salt=?, password_hash=?, email_verified=1 WHERE user_id=?',
+                (salt, digest, user_id))
+    con.execute('DELETE FROM sessions WHERE user_id=?', (user_id,))
+    con.execute('DELETE FROM account_tokens WHERE user_id=?', (user_id,))
+
+
+@router.post('/reset-password')
+def reset_password(data: ResetInput, request: Request, response: Response):
+    rate_limit(request)
+    validate_new_password(data)
+    with account_db() as con:
+        con.execute('BEGIN IMMEDIATE')
+        row = con.execute('SELECT * FROM users WHERE email=?', (data.email.strip().lower(),)).fetchone()
+        if not row:
+            raise HTTPException(status_code=400, detail='Invalid or expired token')
+        consume_token(con, row['user_id'], 'reset', data.token)
+        # A valid email recovery token also proves email ownership.
+        replace_password(con, row['user_id'], data.password)
+    clear_session_cookie(response)
+    return {'message': 'Password reset. Log in with your new password.'}
+
+
+@router.post('/change-password')
+def change_password(data: ChangeInput, request: Request, response: Response):
+    rate_limit(request)
+    validate_new_password(data)
+    user = _active_user.get()
+    if not user:
+        raise HTTPException(status_code=401, detail='Login required')
+    row = authenticate(Credentials(email=user['email'], password=data.current_password))
+    with account_db() as con:
+        con.execute('BEGIN IMMEDIATE')
+        fresh = unchanged_user(con, row)
+        session = con.execute('SELECT 1 FROM sessions WHERE user_id=? AND token_hash=? AND expires_at>?',
+            (fresh['user_id'], token_hash(request.cookies.get(COOKIE, '')), int(time.time()))).fetchone()
+        if not session:
+            raise HTTPException(status_code=401, detail='Please log in again')
+        replace_password(con, fresh['user_id'], data.password)
+    clear_session_cookie(response)
+    return {'message': 'Password changed. Please log in again.'}
 
 
 @router.get('/me')
@@ -264,6 +383,7 @@ def logout(request: Request, response: Response):
 
 def install_auth(app):
     """Call once, above app.mount('/'...). Local loopback only."""
+    check_mail_config()
     initialize_auth()
     app.include_router(router)
 
@@ -278,9 +398,11 @@ def install_auth(app):
                 return JSONResponse({'detail': 'Invalid request origin'}, status_code=403)
         path = request.url.path
         public = ((request.method in ('GET', 'HEAD') and path in
-                   ('/login.html', '/login.js', '/style.css', '/theme.js', '/favicon.ico'))
+                   ('/login.html', '/login.js', '/style.css', '/theme.js', '/favicon.ico',
+                    '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable.png', '/icons/apple-touch-icon.png'))
                   or (request.method == 'POST' and path in
-                      ('/api/auth/login', '/api/auth/register')))
+                      ('/api/auth/login', '/api/auth/register', '/api/auth/verify',
+                       '/api/auth/forgot-password', '/api/auth/reset-password')))
         user = await run_in_threadpool(lookup_user, request.cookies.get(COOKIE))
         if not user and not public:
             if path.startswith('/api/') or path == '/openapi.json':
@@ -294,6 +416,7 @@ def install_auth(app):
             response.headers['Cache-Control'] = 'no-store'
             response.headers['X-Content-Type-Options'] = 'nosniff'
             response.headers['X-Frame-Options'] = 'DENY'
+            response.headers['Referrer-Policy'] = 'no-referrer'
             return response
         finally:
             _active_user.reset(context)

@@ -500,6 +500,50 @@ async function removeBudget(categoryId) {
     }
 }
 
+
+async function initializeBudgets() {
+
+    const categorySelect =
+        document.getElementById("budget-category");
+
+    categorySelect.replaceChildren(
+        new Option("Select category", "")
+    );
+
+    for (const category of categories) {
+
+        if (category.type === "expense") {
+
+            categorySelect.appendChild(
+                new Option(
+                    category.name,
+                    String(category.category_id)
+                )
+            );
+        }
+    }
+
+    const today = new Date();
+
+    const year = today.getFullYear();
+
+    const month = String(
+        today.getMonth() + 1
+    ).padStart(2, "0");
+
+    document.getElementById("budget-month").value =
+        `${year}-${month}`;
+
+    document.getElementById("budget-month")
+        .addEventListener("change", loadBudgets);
+
+    document.getElementById("budget-form")
+        .addEventListener("submit", handleBudgetSubmit);
+
+    await loadBudgets();
+}
+
+
 async function initializeBudgetPage() {
 
     showBudgetMessage("Connecting to database...");

@@ -16,6 +16,7 @@ MODULES = (
     "wealth-planning.css",
     "themes.css",
     "account.css",
+    "mobile.css",
 )
 
 

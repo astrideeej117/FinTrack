@@ -11,6 +11,9 @@
     <title>FinTrack | Dashboard</title>
     <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#171536">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 </head>
 
 <body>
@@ -288,9 +291,6 @@
         <h2>Income Tax &amp; Salary Calculator</h2>
 
 
-        <p>Ontario, Canada — 2026 tax year</p>
-
-
         <form id="tax-form" class="wealth-form">
 
 
@@ -347,14 +347,7 @@
         </div>
 
 
-        <div id="tax-breakdown"></div>
-
-
-        <p class="projection-note">
-            Estimate for a single Ontario employee working
-            throughout 2026. Excludes special credits,
-            benefits and additional payroll deductions.
-        </p>
+    
 
 
     </article>
@@ -366,8 +359,6 @@
 <article class="wealth-panel">
 
     <h2>Rental Affordability Calculator</h2>
-
-    <p>Estimate your monthly living costs.</p>
 
     <form id="housing-form" class="wealth-form">
 
@@ -443,9 +434,11 @@
             <p id="housing-max">$0.00</p>
         </article>
 
-    </div>
 
-    <p id="housing-message" role="status"></p>
+    </div>
+    
+        <p id="housing-message" role="status"></p>
+
 
 </article>
 

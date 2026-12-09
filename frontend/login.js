@@ -1,218 +1,114 @@
-
 (() => {
-
     const el = id => document.getElementById(id);
-
-    let registering = false;
-
-    const email = el("email");
-    const password = el("password");
-    const confirmation = el("password-confirmation");
-    const confirmationGroup = el("confirmation-group");
-
-    const submit = el("submit-button");
-    const toggle = el("switch-mode");
-    const message = el("login-message");
-    const matchMessage = el("password-match");
-
-
-    // Check whether passwords match
-
-    function validatePasswords() {
-
-        if (!registering) return true;
-
-        if (!confirmation.value) {
-
-            matchMessage.textContent = "";
-
-            return false;
-        }
-
-        const match =
-            password.value === confirmation.value;
-
-        matchMessage.textContent = match
-            ? "Passwords match."
-            : "Passwords do not match.";
-
-        matchMessage.className = match
-            ? "password-valid"
-            : "password-invalid";
-
+    const email = el('email'), password = el('password'), confirmation = el('password-confirmation');
+    const token = el('token'), message = el('login-message'), submit = el('submit-button');
+    const toggle = el('switch-mode'), forgot = el('forgot-link'), resend = el('resend-link');
+    const modes = {
+        login: ['Welcome back', 'Log in', ''],
+        register: ['Create an account', 'Create account', 'Verify your email before you can sign in.'],
+        verify: ['Verify your email', 'Verify email', 'Paste the token from your email and enter your account password.'],
+        forgot: ['Forgot password?', 'Request recovery token', 'Enter your account email to request a password reset.'],
+        reset: ['Reset password', 'Reset password', 'Paste your recovery token and choose a new password.']
+    };
+    let mode = 'login', busy = false;
+    function showMessage(text, success = false) {
+        message.textContent = text;
+        message.classList.toggle('success', success);
+    }
+    function group(id, field, visible) {
+        el(id).hidden = !visible;
+        field.disabled = !visible;
+        field.required = visible;
+    }
+    function checkMatch() {
+        if (confirmation.disabled) return true;
+        const match = password.value === confirmation.value && !!confirmation.value;
+        el('password-match').textContent = confirmation.value ? (match ? 'Passwords match.' : 'Passwords do not match.') : '';
+        el('password-match').className = match ? 'valid' : 'invalid';
         return match;
     }
-
-
-    password.addEventListener(
-        "input",
-        validatePasswords
-    );
-
-    confirmation.addEventListener(
-        "input",
-        validatePasswords
-    );
-
-
-    // Show or hide passwords
-
-    el("show-password").addEventListener(
-        "change",
-        event => {
-
-            const type = event.target.checked
-                ? "text"
-                : "password";
-
-            password.type = type;
-            confirmation.type = type;
+    function setMode(next) {
+        mode = next;
+        const [title, button, hint] = modes[mode];
+        const newPassword = mode === 'register' || mode === 'reset';
+        el('form-title').textContent = title;
+        submit.textContent = button;
+        el('mode-hint').textContent = hint;
+        el('mode-hint').hidden = !hint;
+        group('password-group', password, mode !== 'forgot');
+        group('confirmation-group', confirmation, newPassword);
+        group('token-group', token, mode === 'verify' || mode === 'reset');
+        el('password-hint').hidden = !newPassword;
+        el('show-group').hidden = mode === 'forgot';
+        password.minLength = newPassword ? 15 : 1;
+        password.autocomplete = newPassword ? 'new-password' : 'current-password';
+        el('password-label').textContent = mode === 'reset' ? 'New password' : 'Password';
+        toggle.textContent = mode === 'login' ? 'Create an account' : 'Back to login';
+        el('switch-label').textContent = mode === 'login' ? 'New to FinTrack?' : '';
+        forgot.hidden = mode !== 'login' && mode !== 'verify' && mode !== 'reset';
+        resend.hidden = mode !== 'verify';
+        password.value = confirmation.value = token.value = '';
+        password.type = confirmation.type = 'password';
+        el('show-password').checked = false;
+        checkMatch();
+        showMessage('');
+    }
+    async function request(endpoint, body) {
+        const response = await fetch('/api/auth/' + endpoint, {
+            method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const detail = Array.isArray(data.detail) ? data.detail.map(x => x.msg).join('; ') : data.detail;
+            throw new Error(detail || 'Request failed: ' + response.status);
         }
-    );
-
-
-    // Switch between login and registration
-
-    toggle.addEventListener("click", () => {
-
-        registering = !registering;
-
-        el("form-title").textContent = registering
-            ? "Create an account"
-            : "Welcome back";
-
-        submit.textContent = registering
-            ? "Create Account"
-            : "Log in";
-
-        toggle.textContent = registering
-            ? "Log in"
-            : "Create an account";
-
-        el("switch-label").textContent = registering
-            ? "Already registered?"
-            : "New to FinTrack?";
-
-        el("password-hint").hidden = !registering;
-
-        confirmationGroup.hidden = !registering;
-
-        confirmation.required = registering;
-        confirmation.disabled = !registering;
-
-        password.autocomplete = registering
-            ? "new-password"
-            : "current-password";
-
-        password.minLength = registering ? 15 : 1;
-
-        password.value = "";
-        confirmation.value = "";
-
-        password.type = "password";
-        confirmation.type = "password";
-
-        el("show-password").checked = false;
-
-        message.textContent = "";
-        matchMessage.textContent = "";
+        return data;
+    }
+    function setBusy(value) {
+        busy = value;
+        submit.disabled = toggle.disabled = forgot.disabled = resend.disabled = value;
+    }
+    toggle.addEventListener('click', () => setMode(mode === 'login' ? 'register' : 'login'));
+    forgot.addEventListener('click', () => setMode('forgot'));
+    password.addEventListener('input', checkMatch);
+    confirmation.addEventListener('input', checkMatch);
+    el('show-password').addEventListener('change', event => {
+        password.type = confirmation.type = event.target.checked ? 'text' : 'password';
     });
-
-
-    // Submit login or registration
-
-    el("account-form").addEventListener(
-        "submit",
-        async event => {
-
-            event.preventDefault();
-
-            message.textContent = "";
-
-            if (registering) {
-
-                if (password.value.length < 15) {
-
-                    message.textContent =
-                        "Use at least 15 characters.";
-
-                    return;
-                }
-
-                if (!validatePasswords()) {
-
-                    message.textContent =
-                        "Passwords do not match.";
-
-                    return;
-                }
-            }
-
-
-            // Prepare request body
-
-            const credentials = {
-                email: email.value.trim(),
-                password: password.value
-            };
-
-            if (registering) {
-
-                credentials.password_confirmation =
-                    confirmation.value;
-            }
-
-
-            submit.disabled = true;
-            toggle.disabled = true;
-
-            try {
-
-                const endpoint = registering
-                    ? "/api/auth/register"
-                    : "/api/auth/login";
-
-                const response = await fetch(endpoint, {
-
-                    method: "POST",
-
-                    credentials: "same-origin",
-
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-
-                    body: JSON.stringify(credentials)
-                });
-
-                const data = await response.json()
-                    .catch(() => ({}));
-
-                if (!response.ok) {
-
-                    const detail = Array.isArray(data.detail)
-                        ? data.detail.map(item => item.msg)
-                            .join("; ")
-                        : data.detail;
-
-                    throw new Error(
-                        detail ||
-                        "Request failed: " + response.status
-                    );
-                }
-
-                window.location.replace("/");
-
-            } catch (error) {
-
-                message.textContent = error.message;
-
-            } finally {
-
-                submit.disabled = false;
-                toggle.disabled = false;
-            }
-        }
-    );
-
+    resend.addEventListener('click', async () => {
+        if (busy || !email.reportValidity() || !password.reportValidity()) return;
+        setBusy(true);
+        try {
+            const data = await request('login', {email: email.value.trim(), password: password.value});
+            if (!data.verification_required) { window.location.replace('/'); return; }
+            showMessage('Check your inbox. A new token can be requested once per minute.', true);
+        } catch (error) { showMessage(error.message); }
+        finally { setBusy(false); }
+    });
+    el('account-form').addEventListener('submit', async event => {
+        event.preventDefault();
+        if (busy) return;
+        showMessage('');
+        if (!checkMatch()) { showMessage('Passwords do not match.'); return; }
+        const body = {email: email.value.trim()};
+        if (!password.disabled) body.password = password.value;
+        if (!confirmation.disabled) body.password_confirmation = confirmation.value;
+        if (!token.disabled) body.token = token.value.trim();
+        const endpoint = {login:'login', register:'register', verify:'verify', forgot:'forgot-password', reset:'reset-password'}[mode];
+        setBusy(true);
+        try {
+            const data = await request(endpoint, body);
+            if (mode === 'register' || (mode === 'login' && data.verification_required)) {
+                const wasRegister = mode === 'register';
+                setMode('verify');
+                showMessage(wasRegister ? 'If registration can proceed, check your inbox. Already registered? Log in or reset your password.' : 'Check your inbox for a verification token.', true);
+            } else if (mode === 'forgot') {
+                setMode('reset'); showMessage(data.message, true);
+            } else if (mode === 'verify' || mode === 'reset') {
+                setMode('login'); showMessage(data.message, true);
+            } else { window.location.replace('/'); }
+        } catch (error) { showMessage(error.message); }
+        finally { setBusy(false); }
+    });
+    setMode('login');
 })();

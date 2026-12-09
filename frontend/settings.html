@@ -14,6 +14,9 @@
 
     <link rel="stylesheet" href="style.css">
 
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#171536">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 </head>
 
 <body>
@@ -177,7 +180,7 @@
 
                     <p>
                         Download your transaction history
-                        as a CSV spreadsheet.
+                        as a CSV or Excel spreadsheet.
                     </p>
 
                 </div>
@@ -214,16 +217,21 @@
 
             <div class="settings-row">
 
-                <div>
-                    <h3>Account Management</h3>
-                    <p>User accounts and authentication.</p>
-                </div>
-
-                <span class="coming-soon">
-                    Coming soon
-                </span>
-
+            <div>
+                <h3>Your Account</h3>
+                <p id="account-email">Loading account...</p>
             </div>
+
+            <button
+                id="logout-button"
+                type="button"
+                class="delete-button">
+                Log Out
+            </button>
+
+        </div>
+
+        <p id="account-message" role="status"></p>
 
             <div class="settings-row">
 
@@ -242,6 +250,7 @@
 
     <script src="shared.js"></script>
     <script src="settings.js"></script>
+    <script src="account.js"></script>
 
 </body>
 </html>

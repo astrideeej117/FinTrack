@@ -1,0 +1,56 @@
+/* Mobile navigation and compact layouts; loaded after all existing modules. */
+@media (max-width: 750px) {
+    body { flex-direction: column; min-height: 100dvh; }
+    .sidebar {
+        width: 100%; height: auto; position: static;
+        overflow: visible; padding: 16px;
+    }
+    .sidebar .logo { font-size: 25px; margin-bottom: 12px; }
+    .sidebar nav {
+        flex-direction: row; flex-wrap: nowrap; gap: 6px;
+        overflow-x: auto; padding-bottom: 4px;
+    }
+    .sidebar nav a, .sidebar nav span {
+        flex: 0 0 auto; white-space: nowrap;
+        padding: 12px 10px; font-size: 14px;
+    }
+    .dashboard { width: 100%; padding: 20px 16px 32px; }
+    .dashboard header h2, .wealth-header h1 { font-size: 26px; }
+    .summary-grid, .budget-summary, .wealth-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    .card { padding: 15px; min-width: 0; }
+    .card h3 { margin-bottom: 10px; }
+    .card p { font-size: clamp(18px, 5.5vw, 26px); overflow-wrap: anywhere; }
+    .chart-card, .transactions-panel, .transaction-form-panel,
+    .budget-form-panel, .budget-card, .wealth-panel, .goal-card,
+    .password-section { padding: 17px; min-width: 0; }
+    .analytics-grid, .goal-grid, #budget-list, #financial-planning,
+    #transaction-form, #budget-form, .wealth-form, #change-password-form {
+        grid-template-columns: minmax(0, 1fr); gap: 16px;
+    }
+    .form-group { min-width: 0; }
+    .form-group input, .form-group select, .transaction-filters input,
+    .transaction-filters select, #theme-select { font-size: 16px; min-height: 44px; }
+    .transaction-filters { flex-direction: column; }
+    .transaction-filters input, .transaction-filters select { min-width: 0; width: 100%; }
+    .table-container { max-width: 100%; overflow-x: auto; }
+    .primary-button, .secondary-button, .edit-button, .delete-button { min-height: 44px; }
+    .export-actions a { display: inline-flex; align-items: center; }
+    .settings-row, .legend-row, .planning-row { overflow-wrap: anywhere; }
+    .settings-row > div, .legend-name { min-width: 0; }
+    #financial-planning .planning-results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #financial-planning .planning-results .card { padding: 12px; }
+    #financial-planning .planning-results .card p { font-size: clamp(16px, 5vw, 24px); }
+    .goal-actions, .budget-actions { flex-wrap: wrap; }
+    .bar-label { gap: 8px; flex-wrap: wrap; }
+    #change-password-form button { width: 100%; }
+}
+@media (max-width: 360px) {
+    .summary-grid, .budget-summary, .wealth-summary,
+    #financial-planning .planning-results { grid-template-columns: minmax(0, 1fr); }
+}
+@media (display-mode: standalone) {
+    .sidebar { padding-top: max(16px, env(safe-area-inset-top)); }
+    .dashboard { padding-bottom: max(32px, env(safe-area-inset-bottom)); }
+}
