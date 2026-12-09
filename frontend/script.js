@@ -114,7 +114,6 @@ function calculateSummary() {
 }
 
 
-
 // Update dashboard values
 
 function updateDashboard() {
@@ -146,8 +145,10 @@ function updateDashboard() {
         summary.savingsRate === null
             ? "N/A"
             : summary.savingsRate.toFixed(2) + "%";
-}
 
+    renderCharts();
+
+}
 
 
 // Display transactions matching the current filters
@@ -559,6 +560,266 @@ document.getElementById("clear-filters")
 document.getElementById("cancel-edit")
     .addEventListener("click", resetTransactionForm);
 
+
+// Calculate spending by category
+
+function calculateCategorySpending() {
+
+    const spending = new Map();
+
+    for (const transaction of transactions) {
+
+        if (transaction.type === "expense") {
+
+            const currentAmount =
+                spending.get(transaction.category) || 0;
+
+            spending.set(
+                transaction.category,
+                currentAmount + transaction.amount_cents
+            );
+        }
+    }
+
+    return Array.from(spending.entries())
+        .sort((a, b) => b[1] - a[1]);
+}
+
+// Render spending breakdown
+
+function renderSpendingChart() {
+
+    const spending = calculateCategorySpending();
+
+    const total = spending.reduce(
+        (sum, item) => sum + item[1],
+        0
+    );
+
+    const chart =
+        document.getElementById("spending-chart");
+
+    const legend =
+        document.getElementById("spending-legend");
+
+    legend.replaceChildren();
+
+    document.getElementById("chart-total").textContent =
+        formatCurrency(total);
+
+    if (total === 0) {
+
+        chart.style.background = "var(--border)";
+        legend.textContent = "No expenses recorded.";
+
+        return;
+    }
+
+    let currentPercentage = 0;
+
+    const segments = [];
+
+    spending.forEach(([category, amount], index) => {
+
+        const percentage = (amount / total) * 100;
+
+        const color =
+            chartColors[index % chartColors.length];
+
+        const start = currentPercentage;
+        const end = start + percentage;
+
+        segments.push(
+            `${color} ${start}% ${end}%`
+        );
+
+        currentPercentage = end;
+
+        // Create the legend row
+
+        const row = document.createElement("div");
+        row.className = "legend-row";
+
+        const indicator = document.createElement("span");
+        indicator.className = "legend-color";
+        indicator.style.backgroundColor = color;
+
+        const name = document.createElement("span");
+        name.className = "legend-name";
+        name.textContent = category;
+
+        const value = document.createElement("strong");
+        value.textContent = formatCurrency(amount);
+
+        const percent = document.createElement("span");
+        percent.className = "legend-percentage";
+        percent.textContent = percentage.toFixed(1) + "%";
+
+        row.append(indicator, name, value, percent);
+
+        legend.appendChild(row);
+    });
+
+    chart.style.background =
+        `conic-gradient(${segments.join(", ")})`;
+}
+
+
+// Calculate monthly income and expenses
+
+function calculateMonthlyCashFlow() {
+
+    const monthlyData = {};
+
+    for (const transaction of transactions) {
+
+        const month =
+            transaction.transaction_date.slice(0, 7);
+
+        if (!monthlyData[month]) {
+
+            monthlyData[month] = {
+                income: 0,
+                expenses: 0
+            };
+        }
+
+        if (transaction.type === "income") {
+
+            monthlyData[month].income +=
+                transaction.amount_cents;
+
+        } else {
+
+            monthlyData[month].expenses +=
+                transaction.amount_cents;
+        }
+    }
+
+    return Object.entries(monthlyData)
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .slice(-6);
+}
+
+const chartColors = [
+    "#191830",
+    "#326451",
+    "#9aabbe",
+    "#c3d5c9",
+    "#b99b79",
+    "#79658c",
+    "#d4a5a5"
+];
+
+// Generate an individual chart bar
+
+function createChartBar(label, amount, maxAmount, className) {
+
+    const wrapper = document.createElement("div");
+
+    const labelRow = document.createElement("div");
+    labelRow.className = "bar-label";
+
+    const name = document.createElement("span");
+    name.textContent = label;
+
+    const value = document.createElement("span");
+    value.textContent = formatCurrency(amount);
+
+    labelRow.append(name, value);
+
+    const track = document.createElement("div");
+    track.className = "bar-track";
+
+    const bar = document.createElement("div");
+
+    bar.className = "chart-bar " + className;
+
+    bar.style.width =
+        (amount / maxAmount) * 100 + "%";
+
+    track.appendChild(bar);
+
+    wrapper.append(labelRow, track);
+
+    return wrapper;
+}
+
+
+// Render monthly cash flow
+
+function renderMonthlyChart() {
+
+    const monthlyData = calculateMonthlyCashFlow();
+
+    const container =
+        document.getElementById("monthly-chart");
+
+    container.replaceChildren();
+
+    if (monthlyData.length === 0) {
+
+        container.textContent = "No transactions recorded.";
+
+        return;
+    }
+
+    const maxAmount = Math.max(
+        1,
+        ...monthlyData.map(([month, data]) =>
+            Math.max(data.income, data.expenses)
+        )
+    );
+
+    for (const [month, data] of monthlyData) {
+
+        const group = document.createElement("div");
+        group.className = "month-group";
+
+        const label = document.createElement("p");
+        label.className = "month-label";
+
+        const date = new Date(
+            month + "-01T00:00:00Z"
+        );
+
+        label.textContent =
+            new Intl.DateTimeFormat("en-CA", {
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC"
+            }).format(date);
+
+        group.appendChild(label);
+
+        group.appendChild(
+            createChartBar(
+                "Income",
+                data.income,
+                maxAmount,
+                "income-bar"
+            )
+        );
+
+        group.appendChild(
+            createChartBar(
+                "Expenses",
+                data.expenses,
+                maxAmount,
+                "expense-bar"
+            )
+        );
+
+        container.appendChild(group);
+    }
+}
+
+function renderCharts() {
+
+    renderSpendingChart();
+
+    renderMonthlyChart();
+}
 
 // Initialize the application
 
