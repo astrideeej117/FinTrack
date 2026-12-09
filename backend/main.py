@@ -1,5 +1,12 @@
 import sqlite3
 
+from backend.routers.exports import router as exports_router
+from backend.db import get_db, TRANSACTION_SELECT
+from backend.auth import install_auth, financial_db_path
+from io import BytesIO
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
+from typing import Literal
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from contextlib import contextmanager
@@ -29,25 +36,6 @@ BASE_DIR = Path(__file__).resolve().parent
 
 DATABASE_PATH = BASE_DIR / "database" / "fintrack.db"
 
-#GetDB
-@contextmanager
-def get_db():
-
-    connection = sqlite3.connect(
-        DATABASE_PATH.as_uri() + "?mode=rw",
-        uri=True
-    )
-
-    try:
-        connection.row_factory = sqlite3.Row
-
-        connection.execute("PRAGMA foreign_keys = ON")
-
-        with connection:
-            yield connection
-
-    finally:
-        connection.close()
 
 
 # GET all categories
@@ -65,24 +53,6 @@ def get_categories():
 
         return [dict(category) for category in categories]
 
-
-# Reusable transaction query
-
-TRANSACTION_SELECT = """
-    SELECT
-        t.transaction_id,
-        t.category_id,
-        COALESCE(t.description, '') AS description,
-        c.name AS category,
-        c.type,
-        t.amount_cents,
-        t.transaction_date
-
-    FROM transactions AS t
-
-    JOIN categories AS c
-    ON t.category_id = c.category_id
-"""
 
 
 # GET all transactions
@@ -710,6 +680,79 @@ def delete_contribution(
 
     return Response(status_code=204)
 
+
+# ============================================
+# CUSTOM CATEGORIES
+# ============================================
+
+class CategoryInput(BaseModel):
+
+    name: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=1,
+            max_length=50
+        )
+    ]
+
+    type: Literal["income", "expense"]
+
+
+@app.post("/api/categories", status_code=201)
+def create_category(category: CategoryInput):
+
+    if not all(
+        char.isalnum() or char in " -_"
+        for char in category.name
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Use letters, numbers, spaces, hyphens or underscores."
+        )
+
+    with get_db() as connection:
+
+        existing = connection.execute(
+            """
+            SELECT category_id
+            FROM categories
+            WHERE LOWER(name) = LOWER(?)
+            AND type = ?
+            """,
+            (category.name, category.type)
+        ).fetchone()
+
+        if existing is not None:
+            raise HTTPException(
+                status_code=409,
+                detail="This category already exists"
+            )
+
+        cursor = connection.execute(
+            """
+            INSERT INTO categories (name, type)
+            VALUES (?, ?)
+            ON CONFLICT(name, type) DO NOTHING
+            """,
+            (category.name, category.type)
+        )
+
+        if cursor.rowcount == 0:
+            raise HTTPException(
+                status_code=409,
+                detail="This category already exists"
+            )
+
+        return {
+            "category_id": cursor.lastrowid,
+            "name": category.name,
+            "type": category.type
+        }
+
+
+app.include_router(exports_router)
+install_auth(app)
 
 # Serve the frontend
 
