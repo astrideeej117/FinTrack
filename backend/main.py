@@ -1,5 +1,6 @@
 import sqlite3
 
+from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from contextlib import contextmanager
 from datetime import date
@@ -295,6 +296,7 @@ def delete_transaction(transaction_id: int):
 
     return Response(status_code=204)
 
+<<<<<<< HEAD
 # Budget validation model
 
 class BudgetInput(BaseModel):
@@ -440,3 +442,17 @@ def delete_budget(month: str, category_id: int):
 
     return Response(status_code=204)
 
+=======
+# Serve the frontend
+
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
+
+app.mount(
+    "/",
+    StaticFiles(
+        directory=str(FRONTEND_DIR),
+        html=True
+    ),
+    name="frontend"
+)
+>>>>>>> feature/fullstack-integration
