@@ -1,0 +1,18 @@
+# Local development only. Do not expose this configuration publicly.
+services:
+  fintrack:
+    build: .
+    ports:
+      - "127.0.0.1:8001:8001"
+    environment:
+      FINTRACK_DEV_MAIL: "1"
+    volumes:
+      - fintrack-data:/app/backend/private
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/login.html', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+volumes:
+  fintrack-data:
