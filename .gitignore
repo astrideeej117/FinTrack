@@ -15,10 +15,15 @@ venv/
 .env.*
 !.env.example
 
-# Local databases and financial data
+# Local databases
 *.db
 *.sqlite
 *.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Financial data
 *.csv
 
 # JavaScript dependencies
