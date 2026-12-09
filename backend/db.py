@@ -1,6 +1,7 @@
 import sqlite3
 from contextlib import contextmanager
-from backend.auth import financial_db_path
+from backend.auth import financial_db_path, active_user_id
+from backend import postgres
 
 # Reusable transaction query
 
@@ -22,6 +23,10 @@ TRANSACTION_SELECT = """
 
 @contextmanager
 def get_db():
+    if postgres.enabled():
+        with postgres.financial(active_user_id()) as connection:
+            yield connection
+        return
 
     path = financial_db_path()
 
@@ -39,4 +44,3 @@ def get_db():
             yield connection
     finally:
         connection.close()
-

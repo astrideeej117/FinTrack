@@ -57,18 +57,20 @@ def create_category(category: CategoryInput):
             INSERT INTO categories (name, type)
             VALUES (?, ?)
             ON CONFLICT(name, type) DO NOTHING
+            RETURNING category_id
             """,
             (category.name, category.type)
         )
 
-        if cursor.rowcount == 0:
+        inserted = cursor.fetchone()
+        if inserted is None:
             raise HTTPException(
                 status_code=409,
                 detail="This category already exists"
             )
 
         return {
-            "category_id": cursor.lastrowid,
+            "category_id": inserted["category_id"],
             "name": category.name,
             "type": category.type
         }

@@ -92,6 +92,7 @@ def create_transaction(transaction: TransactionInput):
                 transaction_date
             )
             VALUES (?, ?, ?, ?)
+            RETURNING transaction_id
             """,
             (
                 transaction.category_id,
@@ -103,7 +104,7 @@ def create_transaction(transaction: TransactionInput):
 
         return find_transaction(
             connection,
-            cursor.lastrowid
+            cursor.fetchone()["transaction_id"]
         )
 
 

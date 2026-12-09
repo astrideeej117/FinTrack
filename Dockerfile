@@ -18,4 +18,4 @@ RUN python scripts/build_css.py && mkdir -p /app/backend/private && chown fintra
 
 USER fintrack
 EXPOSE 8001
-CMD ["python", "-m", "uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8001", "--workers", "1"]
+CMD ["sh", "-c", "exec python -m uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8001} --workers 1"]

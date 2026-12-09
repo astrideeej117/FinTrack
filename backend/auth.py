@@ -1,4 +1,4 @@
-"""Local-development authentication and per-account SQLite isolation."""
+"""Authentication and per-account SQLite or PostgreSQL isolation."""
 import os
 import hashlib
 import hmac
@@ -16,6 +16,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
+from backend import postgres
 from backend.security_mail import send_token, check_mail_config, dev_mail_enabled
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
@@ -43,8 +44,10 @@ def configure_production():
     host = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip().lower()
     if not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.onrender\.com', host):
         raise RuntimeError('Set a valid Render external hostname')
-    if not PRIVATE.is_dir():
-        raise RuntimeError('Attach the persistent disk at backend/private before starting')
+    if not postgres.enabled() or not os.environ.get('DATABASE_URL'):
+        raise RuntimeError('Production requires FINTRACK_DB=postgres and DATABASE_URL')
+    if not os.environ.get('BREVO_API_KEY') or not os.environ.get('FINTRACK_MAIL_FROM'):
+        raise RuntimeError('Production requires BREVO_API_KEY and FINTRACK_MAIL_FROM')
     HOSTS.clear()
     HOSTS.add(host)
     ORIGINS.clear()
@@ -59,6 +62,10 @@ router = APIRouter(prefix='/api/auth', tags=['Authentication'])
 
 @contextmanager
 def account_db():
+    if postgres.enabled():
+        with postgres.accounts() as con:
+            yield con
+        return
     PRIVATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     con = sqlite3.connect(ACCOUNTS, timeout=10)
     con.row_factory = sqlite3.Row
@@ -70,7 +77,17 @@ def account_db():
         con.close()
 
 
+def lock_auth(con):
+    if postgres.enabled():
+        con.lock('fintrack-auth')
+    else:
+        con.execute('BEGIN IMMEDIATE')
+
+
 def initialize_auth():
+    if postgres.enabled():
+        postgres.initialize_accounts()
+        return
     USERS.mkdir(mode=0o700, parents=True, exist_ok=True)
     with account_db() as con:
         con.executescript('''
@@ -108,18 +125,25 @@ def user_path(user_id):
     return USERS / (user_id + '.db')
 
 
-def financial_db_path():
-    """Use this path in the existing financial get_db() helper."""
+def active_user_id():
     user = _active_user.get()
     if user is None:
         raise HTTPException(status_code=401, detail='Login required')
-    path = user_path(user['user_id'])
+    return user['user_id']
+
+
+def financial_db_path():
+    """SQLite path for the authenticated account."""
+    path = user_path(active_user_id())
     if not path.is_file():
         raise HTTPException(status_code=500, detail='Account database unavailable')
     return path
 
 
-def create_financial_db(user_id):
+def create_financial_db(user_id, account_connection=None):
+    if postgres.enabled():
+        postgres.create_user_tables(account_connection, user_id)
+        return
     path = user_path(user_id)
     try:
         with sqlite3.connect(path) as con:
@@ -289,14 +313,15 @@ def register(data: RegistrationInput, request: Request, tasks: BackgroundTasks):
     user_id = uuid4().hex
     try:
         with account_db() as con:
-            con.execute('BEGIN IMMEDIATE')
+            lock_auth(con)
             if not con.execute('SELECT 1 FROM users WHERE email = ?', (email,)).fetchone():
                 con.execute('INSERT INTO users (user_id,email,salt,password_hash,email_verified) VALUES (?,?,?,?,0)',
                             (user_id, email, salt, digest))
-                create_financial_db(user_id)
+                create_financial_db(user_id, con)
                 issue_token(con, user_id, email, 'verify', tasks)
     except Exception:
-        user_path(user_id).unlink(missing_ok=True)
+        if not postgres.enabled():
+            user_path(user_id).unlink(missing_ok=True)
         raise
     # Same response for duplicate email; no automatic session.
     return {'verification_required': True}
@@ -307,7 +332,7 @@ def login(data: Credentials, request: Request, response: Response, tasks: Backgr
     rate_limit(request)
     row = authenticate(data)
     with account_db() as con:
-        con.execute('BEGIN IMMEDIATE')
+        lock_auth(con)
         fresh = unchanged_user(con, row)
         if not fresh['email_verified']:
             issue_token(con, fresh['user_id'], fresh['email'], 'verify', tasks)
@@ -321,7 +346,7 @@ def verify(data: VerifyInput, request: Request):
     rate_limit(request)
     row = authenticate(data)
     with account_db() as con:
-        con.execute('BEGIN IMMEDIATE')
+        lock_auth(con)
         fresh = unchanged_user(con, row)
         consume_token(con, fresh['user_id'], 'verify', data.token)
         con.execute('UPDATE users SET email_verified=1 WHERE user_id=?', (fresh['user_id'],))
@@ -333,7 +358,7 @@ def forgot_password(data: EmailInput, request: Request, tasks: BackgroundTasks):
     rate_limit(request)
     # Do not disclose whether an address is registered. Mail is delivered after response.
     with account_db() as con:
-        con.execute('BEGIN IMMEDIATE')
+        lock_auth(con)
         row = con.execute('SELECT * FROM users WHERE email=?', (data.email.strip().lower(),)).fetchone()
         if row:
             issue_token(con, row['user_id'], row['email'], 'reset', tasks)
@@ -354,7 +379,7 @@ def reset_password(data: ResetInput, request: Request, response: Response):
     rate_limit(request)
     validate_new_password(data)
     with account_db() as con:
-        con.execute('BEGIN IMMEDIATE')
+        lock_auth(con)
         row = con.execute('SELECT * FROM users WHERE email=?', (data.email.strip().lower(),)).fetchone()
         if not row:
             raise HTTPException(status_code=400, detail='Invalid or expired token')
@@ -374,7 +399,7 @@ def change_password(data: ChangeInput, request: Request, response: Response):
         raise HTTPException(status_code=401, detail='Login required')
     row = authenticate(Credentials(email=user['email'], password=data.current_password))
     with account_db() as con:
-        con.execute('BEGIN IMMEDIATE')
+        lock_auth(con)
         fresh = unchanged_user(con, row)
         session = con.execute('SELECT 1 FROM sessions WHERE user_id=? AND token_hash=? AND expires_at>?',
             (fresh['user_id'], token_hash(request.cookies.get(COOKIE, '')), int(time.time()))).fetchone()
@@ -398,6 +423,7 @@ def logout(request: Request, response: Response):
     token = request.cookies.get(COOKIE)
     if token:
         with account_db() as con:
+            lock_auth(con)
             con.execute('DELETE FROM sessions WHERE token_hash = ?', (token_hash(token),))
     response.delete_cookie(COOKIE, path='/', httponly=True, samesite='strict', secure=PRODUCTION)
     return {'message': 'Logged out'}
@@ -407,7 +433,12 @@ def install_auth(app):
     """Call once, above app.mount('/'...). Local loopback only."""
     configure_production()
     check_mail_config()
-    initialize_auth()
+    try:
+        initialize_auth()
+    except Exception:
+        if postgres.enabled():
+            raise RuntimeError('PostgreSQL initialization failed; check DATABASE_URL, TLS and database permissions') from None
+        raise
     app.include_router(router)
 
     @app.middleware('http')
@@ -421,7 +452,7 @@ def install_auth(app):
                 return JSONResponse({'detail': 'Invalid request origin'}, status_code=403)
         path = request.url.path
         public = ((request.method in ('GET', 'HEAD') and path in
-                   ('/login.html', '/login.js', '/style.css', '/theme.js', '/favicon.ico',
+                   ('/api/health', '/login.html', '/login.js', '/style.css', '/theme.js', '/favicon.ico',
                     '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable.png', '/icons/apple-touch-icon.png'))
                   or (request.method == 'POST' and path in
                       ('/api/auth/login', '/api/auth/register', '/api/auth/verify',
@@ -449,6 +480,8 @@ def install_auth(app):
 
 def import_legacy(email):
     """Explicit one-time import into an unused account. Stop Uvicorn first."""
+    if postgres.enabled():
+        raise SystemExit('Legacy import is SQLite-only; use FINTRACK_DB=sqlite.')
     initialize_auth()
     with account_db() as con:
         row = con.execute('SELECT user_id FROM users WHERE email = ?', (email.strip().lower(),)).fetchone()

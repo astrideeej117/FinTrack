@@ -97,6 +97,7 @@ def create_goal(goal: SavingsGoalInput):
                 deadline
             )
             VALUES (?, ?, ?)
+            RETURNING goal_id
             """,
             (
                 goal.name,
@@ -105,7 +106,7 @@ def create_goal(goal: SavingsGoalInput):
             )
         )
 
-        return {"goal_id": cursor.lastrowid}
+        return {"goal_id": cursor.fetchone()["goal_id"]}
 
 
 @router.put("/api/goals/{goal_id}")
@@ -184,6 +185,7 @@ def add_contribution(
                 contribution_date
             )
             VALUES (?, ?, ?)
+            RETURNING contribution_id
             """,
             (
                 goal_id,
@@ -193,7 +195,7 @@ def add_contribution(
         )
 
         return {
-            "contribution_id": cursor.lastrowid
+            "contribution_id": cursor.fetchone()["contribution_id"]
         }
 
 
