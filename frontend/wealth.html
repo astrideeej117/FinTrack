@@ -1,0 +1,320 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Savings &amp; Investments</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    
+<aside class="sidebar">
+    <h1 class="logo">FinTrack.</h1>
+    <nav>
+        <a href="/">Overview</a>
+        <a href="/#transactions">Transactions</a>
+        <a href="/budgets.html">Budgets</a>
+        <a href="/wealth.html" class="active">
+            Savings &amp; Investments
+        </a>
+        <a href="/settings.html">Settings</a>
+    </nav>
+</aside>
+
+    <main class="dashboard">
+
+<header class="wealth-header">
+
+    <h1>Savings &amp; Investments</h1>
+
+    <p>Build your financial future.</p>
+
+</header>
+
+
+<!-- Savings overview -->
+
+<section id="savings">
+
+    <div class="wealth-summary">
+
+        <article class="card">
+            <h3>Total Saved</h3>
+            <p id="total-saved" class="positive">$0.00</p>
+        </article>
+
+        <article class="card">
+            <h3>Total Savings Target</h3>
+            <p id="total-target">$0.00</p>
+        </article>
+
+        <article class="card">
+            <h3>Overall Progress</h3>
+            <p id="savings-progress">0%</p>
+        </article>
+
+    </div>
+
+    <h2 class="wealth-section-title">Savings Goals</h2>
+
+    <div id="goal-list" class="goal-grid"></div>
+
+
+    <!-- Create or edit a savings goal -->
+
+    <article class="wealth-panel">
+
+        <h2 id="goal-form-title">Create a Savings Goal</h2>
+
+        <form id="goal-form" class="wealth-form">
+
+            <div class="form-group">
+                <label for="goal-name">Goal Name</label>
+                <input
+                    id="goal-name"
+                    type="text"
+                    placeholder="e.g. Emergency Fund"
+                    maxlength="100"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="goal-target">Target Amount (CAD)</label>
+                <input
+                    id="goal-target"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="10000.00"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="goal-deadline">Target Date</label>
+                <input
+                    id="goal-deadline"
+                    type="date"
+                    required
+                >
+            </div>
+
+            <button
+                type="submit"
+                class="primary-button"
+                disabled
+            >
+                Save Goal
+            </button>
+
+            <button
+                type="button"
+                id="cancel-goal-edit"
+                class="edit-button"
+                hidden
+            >
+                Cancel Edit
+            </button>
+
+        </form>
+
+    </article>
+
+
+    <!-- Record a contribution -->
+
+    <article class="wealth-panel">
+
+        <h2>Record a Contribution</h2>
+
+        <form id="contribution-form" class="wealth-form">
+
+            <div class="form-group">
+                <label for="contribution-goal">
+                    Savings Goal
+                </label>
+
+                <select id="contribution-goal" required>
+                    <option value="">Select goal</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="contribution-amount">
+                    Amount (CAD)
+                </label>
+
+                <input
+                    id="contribution-amount"
+                    type="text"
+                    inputmode="decimal"
+                    placeholder="0.00"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="contribution-date">Date</label>
+
+                <input
+                    id="contribution-date"
+                    type="date"
+                    required
+                >
+            </div>
+
+            <button
+                type="submit"
+                class="primary-button"
+                disabled
+            >
+                Add Contribution
+            </button>
+
+        </form>
+
+    </article>
+
+    <p id="wealth-message" role="status"></p>
+
+</section>
+
+
+<!-- Investment simulator -->
+
+<section id="investments" class="wealth-panel">
+
+    <h2>Investment Growth Simulator</h2>
+
+    <p>
+        Explore how your investments could grow
+        over time.
+    </p>
+
+    <form id="investment-form" class="wealth-form">
+
+        <div class="form-group">
+            <label for="initial-investment">
+                Initial Investment (CAD)
+            </label>
+
+            <input
+                id="initial-investment"
+                type="number"
+                min="0"
+                max="10000000"
+                step="0.01"
+                value="1000"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="monthly-investment">
+                Monthly Contribution (CAD)
+            </label>
+
+            <input
+                id="monthly-investment"
+                type="number"
+                min="0"
+                max="1000000"
+                step="0.01"
+                value="300"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="annual-return">
+                Nominal Annual Return (%)
+            </label>
+
+            <input
+                id="annual-return"
+                type="number"
+                min="0"
+                max="30"
+                step="0.1"
+                value="7"
+                required
+            >
+        </div>
+
+        <div class="form-group">
+            <label for="investment-years">
+                Investment Period (Years)
+            </label>
+
+            <input
+                id="investment-years"
+                type="number"
+                min="1"
+                max="50"
+                step="1"
+                value="10"
+                required
+            >
+        </div>
+
+        <button type="submit" class="primary-button">
+            Calculate Growth
+        </button>
+
+    </form>
+
+
+    <div class="wealth-summary investment-results">
+
+        <article class="card">
+            <h3>Projected Value</h3>
+            <p id="future-value" class="positive">$0.00</p>
+        </article>
+
+        <article class="card">
+            <h3>Total Contributions</h3>
+            <p id="total-invested">$0.00</p>
+        </article>
+
+        <article class="card">
+            <h3>Projected Growth</h3>
+            <p id="investment-profit">$0.00</p>
+        </article>
+
+    </div>
+
+    <h3>Investment Growth Over Time</h3>
+
+    <div class="investment-chart-wrapper">
+
+        <svg
+            id="investment-chart"
+            viewBox="0 0 640 280"
+            role="img"
+            aria-label="Projected investment growth"
+        ></svg>
+
+    </div>
+
+    <p class="projection-note">
+        Hypothetical projection assuming a constant return,
+        monthly compounding and end-of-month contributions.
+        Taxes, fees and inflation are excluded.
+    </p>
+
+    </section>
+    </main>
+
+    <script src="shared.js"></script>
+    <script src="wealth.js"></script>
+
+</body>
+</html>

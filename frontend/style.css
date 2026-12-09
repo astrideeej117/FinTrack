@@ -831,3 +831,15 @@ select:disabled {
     opacity: 0.7;
     cursor: not-allowed;
 }
+
+.sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.budget-panel {
+    margin-top: 0;
+}

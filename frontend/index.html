@@ -17,18 +17,17 @@
 
     <aside class="sidebar">
 
-        <h1 class="logo">FinTrack.</h1>
+    <h1 class="logo">FinTrack.</h1>
 
-        <nav>
-            <a href="#overview" class="active">Overview</a>
-            <a href="#transactions">Transactions</a>
-            <a href="#budgets">Budgets</a>
-            <span>Savings (Coming soon)</span>
-            <span>Investments (Coming soon)</span>
-            <span>Settings (Coming soon)</span>
-        </nav>
+    <nav>
+        <a href="/" class="active">Overview</a>
+        <a href="/#transactions">Transactions</a>
+        <a href="/budgets.html">Budgets</a>
+        <a href="/wealth.html">Savings &amp; Investments</a>
+        <a href="/settings.html">Settings</a>
+    </nav>
 
-    </aside>
+</aside>
 
     <main class="dashboard">
 
@@ -267,112 +266,6 @@
         </form>
 
     </section>
-
-
-<!-- Monthly Budget Management -->
-
-<section id="budgets" class="budget-panel">
-
-    <header class="budget-header">
-
-        <div>
-            <h2>Monthly Budgets</h2>
-            <p>Plan your spending and track your limits.</p>
-        </div>
-
-        <div class="form-group">
-            <label for="budget-month">Select month</label>
-            <input
-                type="month"
-                id="budget-month"
-                required
-                disabled
-            >
-        </div>
-
-    </header>
-
-    <!-- Budget statistics -->
-
-    <div class="budget-summary">
-
-        <article class="card">
-            <h3>Total Budget</h3>
-            <p id="budget-total">$0.00</p>
-        </article>
-
-        <article class="card">
-            <h3>Budgeted Spending</h3>
-            <p id="budget-spent" class="negative">$0.00</p>
-        </article>
-
-        <article class="card">
-            <h3>Remaining Budget</h3>
-            <p id="budget-remaining">$0.00</p>
-        </article>
-
-    </div>
-
-    <!-- Individual category budgets -->
-
-    <div id="budget-list"></div>
-
-    <!-- Budget creation form -->
-
-    <div class="budget-form-panel">
-
-        <h2>Set a Monthly Budget</h2>
-
-        <form id="budget-form">
-
-            <div class="form-group">
-
-                <label for="budget-category">
-                    Expense Category
-                </label>
-
-                <select
-                    id="budget-category"
-                    required
-                    disabled
-                >
-                    <option value="">Select category</option>
-                </select>
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="budget-amount">
-                    Monthly Limit (CAD)
-                </label>
-
-                <input
-                    type="text"
-                    inputmode="decimal"
-                    id="budget-amount"
-                    placeholder="0.00"
-                    required
-                    disabled
-                >
-
-            </div>
-
-            <button
-                type="submit"
-                class="primary-button"
-                disabled
-            >
-                Save Budget
-            </button>
-
-        </form>
-
-        <p id="budget-message" role="status"></p>
-
-    </div>
-
-</section>
 
 
 
