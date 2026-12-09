@@ -9,7 +9,7 @@
           content="width=device-width, initial-scale=1.0">
 
     <title>FinTrack | Dashboard</title>
-
+    <script src="theme.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 
@@ -267,11 +267,196 @@
 
     </section>
 
+    <!-- Financial Planning -->
+
+
+<section id="financial-planning">
+
+
+    <header class="wealth-header">
+        <h1>Financial Planning</h1>
+        <p>Plan your income, expenses and future lifestyle.</p>
+    </header>
+
+
+    <!-- Income Tax Calculator -->
+
+
+    <article class="wealth-panel">
+
+
+        <h2>Income Tax &amp; Salary Calculator</h2>
+
+
+        <p>Ontario, Canada — 2026 tax year</p>
+
+
+        <form id="tax-form" class="wealth-form">
+
+
+            <div class="form-group">
+                <label for="annual-salary">
+                    Gross Annual Salary (CAD)
+                </label>
+
+
+                <input type="number"
+                       id="annual-salary"
+                       min="1"
+                       max="10000000"
+                       value="85000"
+                       required>
+            </div>
+
+
+            <button type="submit" class="primary-button">
+                Calculate Take-Home Pay
+            </button>
+
+
+        </form>
+
+
+        <div class="planning-results">
+
+
+            <article class="card">
+                <h3>Monthly Gross Pay</h3>
+                <p id="salary-gross">$0.00</p>
+            </article>
+
+
+            <article class="card">
+                <h3>Monthly Net Pay</h3>
+                <p id="salary-net" class="positive">$0.00</p>
+            </article>
+
+
+            <article class="card">
+                <h3>Annual Net Pay</h3>
+                <p id="salary-annual-net">$0.00</p>
+            </article>
+
+
+            <article class="card">
+                <h3>Total Deduction Rate</h3>
+                <p id="salary-rate">0%</p>
+            </article>
+
+
+        </div>
+
+
+        <div id="tax-breakdown"></div>
+
+
+        <p class="projection-note">
+            Estimate for a single Ontario employee working
+            throughout 2026. Excludes special credits,
+            benefits and additional payroll deductions.
+        </p>
+
+
+    </article>
+
+
+
+<!-- Rental Affordability Calculator -->
+
+<article class="wealth-panel">
+
+    <h2>Rental Affordability Calculator</h2>
+
+    <p>Estimate your monthly living costs.</p>
+
+    <form id="housing-form" class="wealth-form">
+
+        <div class="form-group">
+            <label for="housing-income">
+                Monthly Take-Home Income
+            </label>
+            <input type="number" id="housing-income"
+                   min="1" step="0.01" required>
+        </div>
+
+        <div class="form-group">
+            <label for="housing-rent">Monthly Rent</label>
+            <input type="number" id="housing-rent"
+                   min="0" step="0.01" value="2000" required>
+        </div>
+
+        <div class="form-group">
+            <label for="housing-groceries">Groceries</label>
+            <input type="number" id="housing-groceries"
+                   min="0" step="0.01" value="500" required>
+        </div>
+
+        <div class="form-group">
+            <label for="housing-transport">Transportation</label>
+            <input type="number" id="housing-transport"
+                   min="0" step="0.01" value="150" required>
+        </div>
+
+        <div class="form-group">
+            <label for="housing-bills">Bills &amp; Utilities</label>
+            <input type="number" id="housing-bills"
+                   min="0" step="0.01" value="200" required>
+        </div>
+
+        <div class="form-group">
+            <label for="housing-other">Other Expenses</label>
+            <input type="number" id="housing-other"
+                   min="0" step="0.01" value="300" required>
+        </div>
+
+        <div class="form-group">
+            <label for="housing-savings">Monthly Savings Target</label>
+            <input type="number" id="housing-savings"
+                   min="0" step="0.01" value="500" required>
+        </div>
+
+        <button type="submit" class="primary-button">
+            Calculate Affordability
+        </button>
+
+    </form>
+
+    <div class="planning-results">
+
+        <article class="card">
+            <h3>Monthly Expenses</h3>
+            <p id="housing-expenses" class="negative">$0.00</p>
+        </article>
+
+        <article class="card">
+            <h3>Remaining After Savings</h3>
+            <p id="housing-remaining">$0.00</p>
+        </article>
+
+        <article class="card">
+            <h3>Rent-to-Net-Income Ratio</h3>
+            <p id="housing-ratio">0%</p>
+        </article>
+
+        <article class="card">
+            <h3>Maximum Rent Based on Budget</h3>
+            <p id="housing-max">$0.00</p>
+        </article>
+
+    </div>
+
+    <p id="housing-message" role="status"></p>
+
+</article>
+
+</section>
+
 
 
     </main>
 
     <script src="script.js"></script>
+    <script src="planning.js"></script>
 
 </body>
 

@@ -10,6 +10,7 @@
           content="width=device-width, initial-scale=1.0">
 
     <title>FinTrack | Settings</title>
+    <script src="theme.js"></script>
 
     <link rel="stylesheet" href="style.css">
 
@@ -41,31 +42,206 @@
 
         </header>
 
-        <article class="wealth-panel">
 
-            <h2>Account Settings</h2>
+        <!-- Categories -->
 
-            <p>Coming soon.</p>
+        <section class="wealth-panel">
 
-        </article>
+            <h2>Transaction Categories</h2>
 
-        <article class="wealth-panel">
+            <p>Personalize how you organize your finances.</p>
+
+            <div class="category-grid">
+
+                <div>
+
+                    <h3>Income Categories</h3>
+
+                    <div id="income-categories"></div>
+
+                </div>
+
+                <div>
+
+                    <h3>Expense Categories</h3>
+
+                    <div id="expense-categories"></div>
+
+                </div>
+
+            </div>
+
+            <h3 class="settings-subtitle">
+                Create a Custom Category
+            </h3>
+
+            <form id="category-form" class="wealth-form">
+
+                <div class="form-group">
+
+                    <label for="category-name">
+                        Category Name
+                    </label>
+
+                    <input
+                        type="text"
+                        id="category-name"
+                        placeholder="e.g. Tuition"
+                        maxlength="50"
+                        required
+                    >
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="category-type">
+                        Category Type
+                    </label>
+
+                    <select id="category-type" required>
+                        <option value="income">Income</option>
+                        <option value="expense">Expense</option>
+                    </select>
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="primary-button"
+                    id="save-category"
+                    disabled
+                >
+                    Add Category
+                </button>
+
+            </form>
+
+            <p id="category-message" role="status"></p>
+
+        </section>
+
+
+        <!-- Preferences -->
+
+        <section class="wealth-panel">
 
             <h2>Preferences</h2>
 
-            <p>Coming soon.</p>
+            <div class="settings-row">
 
-        </article>
+                <div>
+                    <h3>Currency</h3>
+                    <p>Your financial records use Canadian dollars.</p>
+                </div>
 
-        <article class="wealth-panel">
+                <strong>CAD ($)</strong>
 
-            <h2>Data &amp; Security</h2>
+            </div>
 
-            <p>Coming soon.</p>
+            
+            <div class="settings-row">
 
-        </article>
+                <div>
+                    <h3>Appearance</h3>
+                    <p>Customize your FinTrack display theme.</p>
+                </div>
+
+                <select id="theme-select" aria-label="Display theme">
+
+                    <option value="light">Light Mode</option>
+
+                    <option value="dark">Dark Mode</option>
+
+                    <option value="system">System Default</option>
+
+                </select>
+
+            </div>
+
+
+        </section>
+
+
+        <!-- Data Management -->
+
+        <section class="wealth-panel">
+
+            <h2>Data Management</h2>
+
+            <div class="settings-row">
+
+                <div>
+
+                    <h3>Export Transactions</h3>
+
+                    <p>
+                        Download your transaction history
+                        as a CSV spreadsheet.
+                    </p>
+
+                </div>
+
+                <div class="export-actions">
+
+    <button
+        id="export-transactions"
+        class="edit-button"
+        type="button">
+        Download CSV
+    </button>
+
+    <a href="/api/export/excel"
+       class="edit-button"
+       download>
+        Download Excel
+    </a>
+
+</div>
+
+            </div>
+
+            <p id="export-message" role="status"></p>
+
+        </section>
+
+
+        <!-- Account -->
+
+        <section class="wealth-panel">
+
+            <h2>Account &amp; Security</h2>
+
+            <div class="settings-row">
+
+                <div>
+                    <h3>Account Management</h3>
+                    <p>User accounts and authentication.</p>
+                </div>
+
+                <span class="coming-soon">
+                    Coming soon
+                </span>
+
+            </div>
+
+            <div class="settings-row">
+
+                <div>
+                    <h3>Application Version</h3>
+                    <p>FinTrack Personal Finance Manager</p>
+                </div>
+
+                <strong>0.1.0</strong>
+
+            </div>
+
+        </section>
 
     </main>
+
+    <script src="shared.js"></script>
+    <script src="settings.js"></script>
 
 </body>
 </html>
