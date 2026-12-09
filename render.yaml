@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: fintrack
+    runtime: python
+    plan: starter
+    numInstances: 1
+    buildCommand: python -m pip install -r backend/requirements.txt && python scripts/build_css.py
+    startCommand: python -m uvicorn backend.main:app --host 0.0.0.0 --port $PORT --workers 1
+    disk:
+      name: fintrack-data
+      mountPath: /opt/render/project/src/backend/private
+      sizeGB: 1
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.13
+      - key: FINTRACK_PRODUCTION
+        value: "1"
+      - key: FINTRACK_SMTP_HOST
+        value: smtp.gmail.com
+      - key: FINTRACK_SMTP_PORT
+        value: "587"
+      - key: FINTRACK_SMTP_USER
+        sync: false
+      - key: FINTRACK_SMTP_PASSWORD
+        sync: false
+      - key: FINTRACK_MAIL_FROM
+        sync: false

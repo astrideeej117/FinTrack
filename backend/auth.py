@@ -1,4 +1,5 @@
 """Local-development authentication and per-account SQLite isolation."""
+import os
 import hashlib
 import hmac
 import secrets
@@ -29,6 +30,27 @@ COOKIE = 'fintrack_session'
 TTL = 12 * 60 * 60
 ORIGINS = {'http://127.0.0.1:8001', 'http://localhost:8001'}
 HOSTS = {'127.0.0.1:8001', 'localhost:8001'}
+# FinTrack production configuration
+PRODUCTION = (os.environ.get('FINTRACK_PRODUCTION') == '1'
+              or os.environ.get('RENDER', '').lower() == 'true')
+
+
+def configure_production():
+    if not PRODUCTION:
+        return
+    if dev_mail_enabled():
+        raise RuntimeError('Development email is forbidden in production')
+    host = os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip().lower()
+    if not re.fullmatch(r'[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.onrender\.com', host):
+        raise RuntimeError('Set a valid Render external hostname')
+    if not PRIVATE.is_dir():
+        raise RuntimeError('Attach the persistent disk at backend/private before starting')
+    HOSTS.clear()
+    HOSTS.add(host)
+    ORIGINS.clear()
+    ORIGINS.add('https://' + host)
+
+
 SCRIPTS = ('schema.sql', 'seed.sql', 'budgets.sql', 'savings.sql')
 _active_user = ContextVar('fintrack_user', default=None)
 _attempts = {}
@@ -231,7 +253,7 @@ def consume_token(con, user_id, purpose, token):
 
 
 def clear_session_cookie(response):
-    response.delete_cookie(COOKIE, path='/', httponly=True, samesite='strict')
+    response.delete_cookie(COOKIE, path='/', httponly=True, samesite='strict', secure=PRODUCTION)
 
 
 def start_session(con, user_id, request, response):
@@ -243,7 +265,7 @@ def start_session(con, user_id, request, response):
         con.execute('DELETE FROM sessions WHERE token_hash = ?', (token_hash(old),))
     con.execute('INSERT INTO sessions VALUES (?, ?, ?)', (token_hash(token), user_id, now + TTL))
     response.set_cookie(COOKIE, token, max_age=TTL, httponly=True,
-                        samesite='strict', secure=False, path='/')
+                        samesite='strict', secure=PRODUCTION, path='/')
 
 
 def lookup_user(token):
@@ -377,12 +399,13 @@ def logout(request: Request, response: Response):
     if token:
         with account_db() as con:
             con.execute('DELETE FROM sessions WHERE token_hash = ?', (token_hash(token),))
-    response.delete_cookie(COOKIE, path='/', httponly=True, samesite='strict')
+    response.delete_cookie(COOKIE, path='/', httponly=True, samesite='strict', secure=PRODUCTION)
     return {'message': 'Logged out'}
 
 
 def install_auth(app):
     """Call once, above app.mount('/'...). Local loopback only."""
+    configure_production()
     check_mail_config()
     initialize_auth()
     app.include_router(router)
@@ -394,7 +417,7 @@ def install_auth(app):
         # Reject cross-origin state-changing requests, including login/register.
         if request.method not in ('GET', 'HEAD', 'OPTIONS'):
             origin = request.headers.get('origin')
-            if origin != str(request.base_url).rstrip('/') or origin not in ORIGINS:
+            if origin not in ORIGINS or (not PRODUCTION and origin != str(request.base_url).rstrip('/')):
                 return JSONResponse({'detail': 'Invalid request origin'}, status_code=403)
         path = request.url.path
         public = ((request.method in ('GET', 'HEAD') and path in
@@ -417,6 +440,8 @@ def install_auth(app):
             response.headers['X-Content-Type-Options'] = 'nosniff'
             response.headers['X-Frame-Options'] = 'DENY'
             response.headers['Referrer-Policy'] = 'no-referrer'
+            if PRODUCTION:
+                response.headers['Strict-Transport-Security'] = 'max-age=31536000'
             return response
         finally:
             _active_user.reset(context)
