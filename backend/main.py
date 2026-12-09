@@ -296,7 +296,6 @@ def delete_transaction(transaction_id: int):
 
     return Response(status_code=204)
 
-<<<<<<< HEAD
 # Budget validation model
 
 class BudgetInput(BaseModel):
@@ -442,7 +441,6 @@ def delete_budget(month: str, category_id: int):
 
     return Response(status_code=204)
 
-=======
 # Serve the frontend
 
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
@@ -455,4 +453,3 @@ app.mount(
     ),
     name="frontend"
 )
->>>>>>> feature/fullstack-integration

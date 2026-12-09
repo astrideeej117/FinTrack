@@ -649,7 +649,6 @@ td:nth-child(4) {
     }
 }
 
-<<<<<<< HEAD
 
 /* =========================
    Monthly budget management
@@ -807,7 +806,6 @@ td:nth-child(4) {
         grid-template-columns: 1fr;
     }
 }
-=======
 /* API communication states */
 
 #api-status {
@@ -833,4 +831,3 @@ select:disabled {
     opacity: 0.7;
     cursor: not-allowed;
 }
->>>>>>> feature/fullstack-integration
